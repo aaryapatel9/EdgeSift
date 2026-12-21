@@ -1,5 +1,6 @@
 """Shared request and response contract for local and hosted models."""
 
+import asyncio
 from typing import Literal, Protocol
 
 import httpx
@@ -62,7 +63,14 @@ class GeminiProvider:
         if request.system_prompt:
             payload["systemInstruction"] = {"parts": [{"text": request.system_prompt}]}
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        response = await self.client.post(url, json=payload, headers={"x-goog-api-key": self.key})
+        headers = {"x-goog-api-key": self.key}
+        response = await self.client.post(url, json=payload, headers=headers)
+        # Retry only an explicit service outage, within the caller's overall timeout.
+        if response.status_code == 503:
+            delay = response.headers.get("Retry-After", "1")
+            if delay.isascii() and delay.isdigit() and len(delay) <= 2 and int(delay) <= 5:
+                await asyncio.sleep(max(1, int(delay)))
+                response = await self.client.post(url, json=payload, headers=headers)
         response.raise_for_status()
         try:
             data = response.json()

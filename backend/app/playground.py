@@ -46,9 +46,25 @@ async def run(prompt: Prompt, request: Request) -> RunResult:
         except (TimeoutError, httpx.TimeoutException) as exc:
             raise HTTPException(504, "Model request timed out.") from exc
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code == 429:
+            code = exc.response.status_code
+            if code == 503:
+                raise HTTPException(
+                    503,
+                    "Gemini is temporarily unavailable. Try again later or choose another model.",
+                ) from exc
+            if code == 429:
                 raise HTTPException(429, "Provider quota or rate limit reached.") from exc
-            raise HTTPException(502, "Provider rejected the request. Check key and model.") from exc
+            if code in (401, 403):
+                raise HTTPException(
+                    502, "Gemini denied access. Check API key permissions."
+                ) from exc
+            if code == 404:
+                raise HTTPException(502, "Gemini model not found. Check the model ID.") from exc
+            if code == 400:
+                raise HTTPException(
+                    502, "Gemini rejected the request. Check the API key and generation settings."
+                ) from exc
+            raise HTTPException(502, f"Gemini returned HTTP {code}. Try again later.") from exc
         except (httpx.HTTPError, ProviderError) as exc:
             raise HTTPException(502, "No usable response from the provider.") from exc
         finally:

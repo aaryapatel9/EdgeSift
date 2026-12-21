@@ -113,3 +113,48 @@ def test_upstream_error(client, code, expected):
 def test_timeout(client):
     client.app.state.providers["mock"].generate = AsyncMock(side_effect=httpx.ReadTimeout("x"))
     assert client.post(RUN, json={"user_prompt": "hello"}).status_code == 504
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+def test_temporary_outage(client, recovers):
+    calls = []
+
+    def handle(request):
+        calls.append(request.content)
+        if recovers and len(calls) == 2:
+            return httpx.Response(
+                200, json={"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+            )
+        return httpx.Response(503, text="private provider details")
+
+    install_provider(client, handle)
+    response = client.post(RUN, json=LIVE)
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert "private provider details" not in response.text
+    if recovers:
+        assert response.status_code == 200
+        assert response.json()["content"] == "ok"
+    else:
+        assert response.status_code == 503
+        assert "temporarily unavailable" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        (404, "model not found"),
+        (403, "permissions"),
+        (429, "quota"),
+        (503, "temporarily unavailable"),
+    ],
+)
+def test_actionable_errors_without_retry(client, code, message):
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        return httpx.Response(code, headers={"Retry-After": "60"})
+
+    install_provider(client, handle)
+    assert message in client.post(RUN, json=LIVE).json()["detail"]
+    assert len(calls) == 1
