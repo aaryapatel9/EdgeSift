@@ -1,0 +1,73 @@
+import asyncio
+from time import perf_counter
+
+import httpx
+from fastapi import APIRouter, HTTPException, Request
+from sqlalchemy.orm import Session
+
+from app.database import ModelCall
+from app.providers import Completion, Prompt, Provider, ProviderError, RunResult
+
+router = APIRouter(prefix="/api/v1")
+
+
+@router.get("/models")
+def models(request: Request):
+    state = request.app.state
+    return {
+        "mock": "echo",
+        "gemini": state.settings.gemini_model,
+        "gemini_configured": "gemini" in state.providers,
+        "max_tokens": state.settings.max_output_tokens,
+    }
+
+
+@router.post("/playground/run")
+async def run(prompt: Prompt, request: Request) -> RunResult:
+    state = request.app.state
+    config = state.settings
+    provider: Provider | None = state.providers.get(prompt.provider)
+    if provider is None:
+        raise HTTPException(503, "Set GEMINI_API_KEY in backend/.env and restart the API.")
+    model = prompt.model or ("echo" if prompt.provider == "mock" else config.gemini_model)
+    if not model or (prompt.provider == "mock" and model != "echo"):
+        raise HTTPException(422, "Choose a valid model for this provider.")
+    if prompt.max_tokens > config.max_output_tokens:
+        raise HTTPException(422, f"Output limit is {config.max_output_tokens} tokens.")
+
+    async with state.slots:
+        started = perf_counter()
+        completion: Completion | None = None
+        status = "error"
+        try:
+            async with asyncio.timeout(config.request_timeout_seconds):
+                completion = await provider.generate(prompt, model)
+            status = "ok"
+        except (TimeoutError, httpx.TimeoutException) as exc:
+            raise HTTPException(504, "Model request timed out.") from exc
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 429:
+                raise HTTPException(429, "Provider quota or rate limit reached.") from exc
+            raise HTTPException(502, "Provider rejected the request. Check key and model.") from exc
+        except (httpx.HTTPError, ProviderError) as exc:
+            raise HTTPException(502, "No usable response from the provider.") from exc
+        finally:
+            elapsed = round((perf_counter() - started) * 1000, 2)
+            with Session(state.engine) as session, session.begin():
+                session.add(
+                    ModelCall(
+                        provider=prompt.provider,
+                        model=model,
+                        latency_ms=elapsed,
+                        status=status,
+                        input_tokens=completion.input_tokens if completion else None,
+                        output_tokens=completion.output_tokens if completion else None,
+                    )
+                )
+    return RunResult(
+        provider=prompt.provider,
+        model=model,
+        latency_ms=elapsed,
+        estimated_cost=0 if prompt.provider == "mock" else None,
+        **completion.model_dump(),
+    )

@@ -1,10 +1,14 @@
+import asyncio
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from sqlalchemy import text
 
 from app.config import Settings
 from app.database import open_database
+from app.playground import router
+from app.providers import GeminiProvider, MockProvider
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -15,11 +19,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = open_database(settings.database_url)
         app.state.engine = engine
         try:
-            yield
+            app.state.settings = settings
+            app.state.slots = asyncio.Semaphore(settings.max_concurrent_requests)
+            app.state.providers = {"mock": MockProvider()}
+            async with httpx.AsyncClient(timeout=settings.request_timeout_seconds) as client:
+                if settings.gemini_api_key:
+                    app.state.providers["gemini"] = GeminiProvider(
+                        client, settings.gemini_api_key.get_secret_value()
+                    )
+                yield
         finally:
             engine.dispose()
 
     app = FastAPI(title="EdgeSift", version="0.1.0", lifespan=lifespan)
+    app.include_router(router)
 
     @app.get("/health")
     def health():
