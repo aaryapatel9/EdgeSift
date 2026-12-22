@@ -55,6 +55,7 @@ function Playground() {
 
   function load(item?: Revision | Run) {
     if (dirty && !window.confirm('Replace your unsaved template changes?')) return
+    setKeep(false)
     setPreview(false)
     setError('')
     setResult(undefined)
@@ -103,6 +104,7 @@ function Playground() {
       setResult(await api<Output & Metrics>('playground/run',{...template,variables:current,keep_history:keep}))
     } catch (e) { setError((e as Error).message) }
     finally {
+      setKeep(false)
       try { setRuns(await api<Run[]>('playground/history')) }
       catch { setError(old => old || 'Unable to refresh run history.') }
       setBusy(false)

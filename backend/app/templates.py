@@ -13,7 +13,7 @@ Value = Annotated[str, Field(max_length=32000)]
 
 class PlaygroundInput(Prompt):
     variables: dict[str, Value] = Field(default_factory=dict, max_length=64)
-    keep_history: bool = False
+    keep_history: bool = Field(default=False, strict=True)
 
     def render(self) -> Prompt:
         def expand(template: str, limit: int) -> str:

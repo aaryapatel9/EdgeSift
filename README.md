@@ -35,7 +35,18 @@ Copy `backend/.env.example` to `backend/.env`. Set `GEMINI_API_KEY` and `GEMINI_
 
 For a single live check, run `uv run --locked python smoke_gemini.py` inside `backend/`. This sends one short, fixed prompt. The automated tests use simulated responses and require no credentials.
 
-SQLite stores provider, model, timestamp, status, latency and available token counts in `backend/edgesift.db`. The table omits prompt text and model responses. Latency measures the provider call. Gemini cost remains unknown until pricing is configured in a future release.
+## Templates and history
+
+1. Name a prompt and enter `Explain {{topic}} to a {{reader}}.` in the editor.
+2. Fill in the two generated fields. Use **Preview** to see exactly what EdgeSift will send. You can use the same variable in both prompts. Values are inserted once and never executed as code.
+3. Choose **Save version**. Edit the text and save again under the same name. Open **Compare versions** in the library to inspect changes. Select any version to restore it, then save to create another revision.
+4. Choose **Run mock** to test the rendered user prompt offline. The response panel supports copying and formatted JSON when the response is valid JSON.
+
+**Storage.** SQLite keeps call metrics in `backend/edgesift.db`. History shows the latest 50 calls. Select **Save inputs & response locally** before a run to keep its inputs, variable values and available output for later. This resets after each run. Loading a run never sends a new request. Existing calls without snapshots show metrics only.
+
+Saved versions and JSON exports include the template text and model settings but omit the values entered in the variable fields. Local database contents are plain text and remain on disk beyond the history display limit. Keep secrets out of templates and saved runs.
+
+**API.** Send a `variables` object with string values to `POST /api/v1/playground/run`. Use up to 64 names of at most 64 ASCII letters, digits or underscores, starting with a letter or underscore. Missing or blank values return HTTP 422 before the provider call. Set `keep_history` to true for a snapshot. Browse `GET /api/v1/playground/history` and `GET /api/v1/prompts` in the interactive docs.
 
 ## Development checks
 
@@ -43,4 +54,4 @@ Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --lo
 
 ## Roadmap
 
-The first implementation supports single prompts. Planned features include prompt versioning, model comparisons, dataset generation, failure reduction, prompt optimisation and cost analytics.
+Planned features include model comparisons, dataset generation, failure reduction, prompt optimisation and cost analytics.

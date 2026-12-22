@@ -47,3 +47,9 @@ def test_library(client):
         client.post(PROMPTS, json={"name": " ", "template": {"user_prompt": "x"}}).status_code
         == 422
     )
+
+
+def test_snapshot_requires_explicit_boolean(client):
+    result = client.post(RUN, json={"user_prompt": "hello", "keep_history": "yes"})
+    assert result.status_code == 422
+    assert client.get(HISTORY).json() == []
