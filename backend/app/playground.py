@@ -6,7 +6,9 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.database import ModelCall
-from app.providers import Completion, Prompt, Provider, ProviderError, RunResult
+from app.library import Snapshot
+from app.providers import Completion, Provider, ProviderError, RunResult
+from app.templates import PlaygroundInput
 
 router = APIRouter(prefix="/api/v1")
 
@@ -23,7 +25,11 @@ def models(request: Request):
 
 
 @router.post("/playground/run")
-async def run(prompt: Prompt, request: Request) -> RunResult:
+async def run(inputs: PlaygroundInput, request: Request) -> RunResult:
+    try:
+        prompt = inputs.render()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     state = request.app.state
     config = state.settings
     provider: Provider | None = state.providers.get(prompt.provider)
@@ -70,16 +76,24 @@ async def run(prompt: Prompt, request: Request) -> RunResult:
         finally:
             elapsed = round((perf_counter() - started) * 1000, 2)
             with Session(state.engine) as session, session.begin():
-                session.add(
-                    ModelCall(
-                        provider=prompt.provider,
-                        model=model,
-                        latency_ms=elapsed,
-                        status=status,
-                        input_tokens=completion.input_tokens if completion else None,
-                        output_tokens=completion.output_tokens if completion else None,
-                    )
+                call = ModelCall(
+                    provider=prompt.provider,
+                    model=model,
+                    latency_ms=elapsed,
+                    status=status,
+                    input_tokens=completion.input_tokens if completion else None,
+                    output_tokens=completion.output_tokens if completion else None,
                 )
+                session.add(call)
+                if inputs.keep_history:
+                    session.flush()
+                    session.add(
+                        Snapshot(
+                            call_id=call.id,
+                            inputs=inputs.model_dump(exclude={"keep_history"}) | {"model": model},
+                            output=completion.model_dump() if completion else None,
+                        )
+                    )
     return RunResult(
         provider=prompt.provider,
         model=model,
