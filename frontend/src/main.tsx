@@ -14,13 +14,19 @@ import {
   Download,
   Eye,
   FileCode2,
+  Maximize2,
   Menu,
+  Minimize2,
+  Moon,
   PanelLeft,
   Pencil,
   Play,
+  Plus,
+  RotateCcw,
   Save,
   SlidersHorizontal,
   SquareTerminal,
+  Sun,
   UserRound,
   X,
 } from 'lucide-react'
@@ -64,6 +70,19 @@ function Playground() {
   const [menu, setMenu] = useState(false)
   const [running, setRunning] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [dark, setDark] = useState(() => localStorage.getItem('edgesift-theme') === 'dark')
+  const [focus, setFocus] = useState<'editor' | 'response' | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [variable, setVariable] = useState('')
+  const target = useRef<'user_prompt' | 'system_prompt' | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const variableValid = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(variable)
+  useEffect(() => {
+    localStorage.setItem('edgesift-theme', dark ? 'dark' : 'light')
+  }, [dark])
+  useEffect(() => {
+    if (adding) input.current?.focus()
+  }, [adding])
   const title = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const responsePanel = useRef<HTMLElement>(null)
@@ -82,6 +101,10 @@ function Playground() {
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (e.key === 'Escape') setMenu(false)
+      if (e.key === 'Escape' && !tab && !menu) {
+        if (adding) setAdding(false)
+        else setFocus(null)
+      }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !tab && !menu) {
         e.preventDefault()
         if (!e.repeat) form.current?.requestSubmit()
@@ -89,7 +112,7 @@ function Playground() {
     }
     window.addEventListener('keydown', keyboard)
     return () => window.removeEventListener('keydown', keyboard)
-  }, [tab, menu])
+  }, [tab, menu, adding])
   const [name, setName] = useState('Code review')
   const [selected, setSelected] = useState<number>()
   const [values, setValues] = useState<Values>({})
@@ -146,9 +169,34 @@ function Playground() {
     setError('')
   }
 
+  function insertVariable() {
+    if (!variableValid || busy) return
+    const field = target.current ?? 'user_prompt'
+    const area = document.getElementById(field) as HTMLTextAreaElement
+    const text = template[field]
+    const start = target.current ? area.selectionStart : text.length
+    const end = target.current ? area.selectionEnd : text.length
+    const token = (!target.current && /\S$/.test(text) ? ' ' : '') + '{{' + variable + '}}'
+    if (text.length - (end - start) + token.length > area.maxLength) {
+      setError('Make room for the variable in your prompt.')
+      return
+    }
+    edit({ [field]: text.slice(0, start) + token + text.slice(end) })
+    setAdding(false)
+    setVariable('')
+    requestAnimationFrame(() => {
+      area.focus()
+      area.setSelectionRange(start + token.length, start + token.length)
+    })
+  }
+
   function load(item?: Revision | Run, starter?: number) {
     if (dirty && !window.confirm('Replace your unsaved template changes?')) return
     setTab(undefined)
+    setFocus(null)
+    setAdding(false)
+    setVariable('')
+    target.current = null
     setMenu(false)
     setCopied(false)
     setKeep(false)
@@ -202,6 +250,7 @@ function Playground() {
 
   async function run() {
     if (!valid || busy || missing.length || (live && !config?.gemini_configured)) return
+    if (focus === 'editor') setFocus('response')
     setBusy(true)
     setRunning(true)
     setCopied(false)
@@ -249,9 +298,15 @@ function Playground() {
         <label htmlFor={field}>
           {system ? <Bot /> : <UserRound />}
           {system ? 'System instructions' : 'User prompt'}
+          <span className="count">
+            {(preview ? render(template[field], current) : template[field]).length} chars
+          </span>
         </label>
         <textarea
           id={field}
+          onFocus={() => {
+            target.current = field
+          }}
           spellCheck={false}
           disabled={busy}
           readOnly={preview}
@@ -268,7 +323,11 @@ function Playground() {
   }
 
   return (
-    <div className={'shell' + (collapsed ? ' collapsed' : '') + (menu ? ' menu' : '')}>
+    <div
+      data-theme={dark ? 'dark' : 'light'}
+      data-focus={focus ?? ''}
+      className={'shell' + (collapsed ? ' collapsed' : '') + (menu ? ' menu' : '')}
+    >
       {menu && (
         <button className="shade" aria-label="Dismiss menu" onClick={() => setMenu(false)} />
       )}
@@ -324,6 +383,15 @@ function Playground() {
           </span>
           <div className="actions">
             <button
+              type="button"
+              className="theme"
+              title={dark ? 'Use light theme' : 'Use dark theme'}
+              aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+              onClick={() => setDark(!dark)}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            <button
               className="export"
               aria-label="Export prompt"
               disabled={!valid}
@@ -361,7 +429,7 @@ function Playground() {
             <span className="state" role="status">
               {message || 'Draft'}
             </span>
-            <button form="playground" className="primary" disabled={unavailable}>
+            <button form="playground" className="primary" disabled={!!unavailable || adding}>
               <Play fill="currentColor" />
               {running ? 'Running…' : 'Run prompt'}
               <kbd>Ctrl ↵</kbd>
@@ -372,6 +440,10 @@ function Playground() {
             id="playground"
             onSubmit={(e) => {
               e.preventDefault()
+              if (adding) {
+                insertVariable()
+                return
+              }
               void run()
             }}
           >
@@ -450,9 +522,24 @@ function Playground() {
                     <FileCode2 />
                     Prompt editor
                   </h2>
-                  <button type="button" aria-pressed={preview} onClick={() => setPreview(!preview)}>
+                  <button
+                    type="button"
+                    aria-pressed={preview}
+                    onClick={() => {
+                      setAdding(false)
+                      setPreview(!preview)
+                    }}
+                  >
                     <Eye />
                     {preview ? 'Edit template' : 'Preview'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={focus ? 'Restore split view' : 'Expand editor'}
+                    title={focus ? 'Restore split view' : 'Expand editor'}
+                    onClick={() => setFocus(focus ? null : 'editor')}
+                  >
+                    {focus ? <Minimize2 /> : <Maximize2 />}
                   </button>
                 </div>
                 {editor('system_prompt')}
@@ -461,8 +548,59 @@ function Playground() {
                   <div>
                     <Braces />
                     Variables <span>{keys.length}</span>
+                    {!preview && (
+                      <button
+                        className="insert"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setAdding(!adding)}
+                      >
+                        <Plus />
+                        Insert variable
+                      </button>
+                    )}
                   </div>
-                  {keys.length === 0 ? (
+                  {adding && (
+                    <div className="insert-row">
+                      <input
+                        ref={input}
+                        aria-label="Variable name"
+                        maxLength={64}
+                        placeholder="Variable name"
+                        value={variable}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            insertVariable()
+                          }
+                        }}
+                        onChange={(e) => setVariable(e.target.value)}
+                      />
+                      <button type="button" disabled={!variableValid} onClick={insertVariable}>
+                        Insert
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Cancel insertion"
+                        onClick={() => setAdding(false)}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                  )}
+                  {adding && (
+                    <small>
+                      {variable && !variableValid
+                        ? 'Use letters, digits and underscores. Start with a letter or underscore.'
+                        : !target.current
+                          ? 'Append to the user prompt.'
+                          : 'Insert at the cursor in ' +
+                            (target.current === 'user_prompt'
+                              ? 'the user prompt.'
+                              : 'system instructions.')}
+                    </small>
+                  )}
+                  {keys.length === 0 && !adding ? (
                     <small>
                       Type <code>{'{{name}}'}</code> in a prompt to add a variable.
                     </small>
@@ -489,10 +627,28 @@ function Playground() {
                   <h2>
                     <SquareTerminal />
                     Response
+                    {result &&
+                      (result.provider === 'mock' ||
+                        result.finish_reason?.toLowerCase() === 'stop') && (
+                        <span className="done">
+                          <Check />
+                          Complete
+                        </span>
+                      )}
                   </h2>
                   {pretty && (
                     <button type="button" onClick={() => setJson(!json)}>
                       {json ? 'Raw' : 'JSON'}
+                    </button>
+                  )}
+                  {result && (
+                    <button
+                      type="button"
+                      title="Clear response"
+                      aria-label="Clear response"
+                      onClick={() => setResult(undefined)}
+                    >
+                      <RotateCcw />
                     </button>
                   )}
                   <button
@@ -511,6 +667,17 @@ function Playground() {
                     }}
                   >
                     {copied ? <Check /> : <Copy />}
+                  </button>
+                  <button
+                    type="button"
+                    title={focus ? 'Restore split view' : 'Expand response'}
+                    aria-label={focus ? 'Restore split view' : 'Expand response'}
+                    onClick={() => {
+                      setAdding(false)
+                      setFocus(focus ? null : 'response')
+                    }}
+                  >
+                    {focus ? <Minimize2 /> : <Maximize2 />}
                   </button>
                 </div>
                 {result ? (
