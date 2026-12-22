@@ -48,10 +48,27 @@ Saved versions and JSON exports include the template text and model settings but
 
 **API.** Send a `variables` object with string values to `POST /api/v1/playground/run`. Use up to 64 names of at most 64 ASCII letters, digits or underscores, starting with a letter or underscore. Missing or blank values return HTTP 422 before the provider call. Set `keep_history` to true for a snapshot. Browse `GET /api/v1/playground/history` and `GET /api/v1/prompts` in the interactive docs.
 
+## Compare models
+
+Fill in a playground prompt and its variables, then choose **Compare models** from the sidebar. A starts with the playground model. B defaults to the local echo. Choose **Run comparison** with both sides on Mock for an offline check. To compare live models, select Google Gemini on both sides and enter different model IDs. Each Gemini side sends the rendered prompts to Google and may incur charges.
+
+Both calls use the same instructions, user message and output limit. The panel compares exact text and latency for this run. A shorter duration does not imply a better answer. Missing token counts appear as dashes. Each side gets its own history entry. The comparison has its own one-run checkbox for storing both snapshots.
+
+Send a baseline playground request and a second provider and model to `POST /api/v1/playground/compare`.
+
+```json
+{
+  "baseline": {"provider": "mock", "user_prompt": "Explain {{topic}}", "variables": {"topic": "caching"}},
+  "challenger": {"provider": "mock", "model": "echo"}
+}
+```
+
+Local validation runs before either call. Results are always ordered A then B. If a provider fails during execution, its entry contains an `error` field and the other result remains available.
+
 ## Development checks
 
 Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` inside `backend/`. Run `npm run build` inside `frontend/` to type-check and bundle the client.
 
 ## Roadmap
 
-Planned features include model comparisons, dataset generation, failure reduction, prompt optimisation and cost analytics.
+Planned features include dataset generation, failure reduction, prompt optimisation and cost analytics.

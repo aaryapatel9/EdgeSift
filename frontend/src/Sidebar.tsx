@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CodeXml,
   FileText,
+  GitCompareArrows,
   History,
   LibraryBig,
   MessageSquareText,
@@ -41,7 +42,7 @@ type Props = {
   disabled: boolean
   active: string
   revisions: Revision[]
-  open: (tab: 'Library' | 'History') => void
+  open: (tab: 'Library' | 'History' | 'Compare') => void
   close: () => void
   load: (index?: number) => void
   restore: (item: Revision) => void
@@ -77,6 +78,10 @@ export default function Sidebar({
         <button aria-current="page" onClick={close}>
           <SquareTerminal />
           Playground
+        </button>
+        <button disabled={disabled} onClick={() => open('Compare')}>
+          <GitCompareArrows />
+          Compare models
         </button>
         <button onClick={() => open('Library')}>
           <LibraryBig />
