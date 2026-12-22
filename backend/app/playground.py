@@ -3,11 +3,12 @@ from time import perf_counter
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.database import ModelCall
 from app.library import Snapshot
-from app.providers import Completion, Provider, ProviderError, RunResult
+from app.providers import Completion, ModelTarget, Prompt, Provider, ProviderError, RunResult
 from app.templates import PlaygroundInput
 
 router = APIRouter(prefix="/api/v1")
@@ -24,8 +25,17 @@ def models(request: Request):
     }
 
 
-@router.post("/playground/run")
-async def run(inputs: PlaygroundInput, request: Request) -> RunResult:
+class Comparison(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    baseline: PlaygroundInput
+    challenger: ModelTarget
+
+
+class FailedRun(ModelTarget):
+    error: str
+
+
+def prepare(inputs: PlaygroundInput, request: Request) -> tuple[Prompt, Provider, str]:
     try:
         prompt = inputs.render()
     except ValueError as exc:
@@ -41,6 +51,35 @@ async def run(inputs: PlaygroundInput, request: Request) -> RunResult:
     if prompt.max_tokens > config.max_output_tokens:
         raise HTTPException(422, f"Output limit is {config.max_output_tokens} tokens.")
 
+    return prompt, provider, model
+
+
+@router.post("/playground/run")
+async def run(inputs: PlaygroundInput, request: Request) -> RunResult:
+    return await execute(inputs, request, *prepare(inputs, request))
+
+
+@router.post("/playground/compare")
+async def compare(inputs: Comparison, request: Request) -> list[RunResult | FailedRun]:
+    baseline = inputs.baseline
+    challenger = baseline.model_copy(update=inputs.challenger.model_dump())
+    # Validate both targets before starting either potentially billable request.
+    targets = [(item, prepare(item, request)) for item in (baseline, challenger)]
+
+    async def attempt(item: PlaygroundInput, target: tuple[Prompt, Provider, str]):
+        try:
+            return await execute(item, request, *target)
+        except HTTPException as exc:
+            return FailedRun(provider=item.provider, model=target[2], error=exc.detail)
+
+    return await asyncio.gather(*(attempt(*pair) for pair in targets))
+
+
+async def execute(
+    inputs: PlaygroundInput, request: Request, prompt: Prompt, provider: Provider, model: str
+) -> RunResult:
+    state = request.app.state
+    config = state.settings
     async with state.slots:
         started = perf_counter()
         completion: Completion | None = None

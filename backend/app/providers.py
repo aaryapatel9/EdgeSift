@@ -7,10 +7,13 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 
-class Prompt(BaseModel):
+class ModelTarget(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: Literal["mock", "gemini"] = "mock"
     model: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+
+
+class Prompt(ModelTarget):
     system_prompt: str = Field(default="", max_length=8000)
     user_prompt: str = Field(min_length=1, max_length=32000)
     max_tokens: int = Field(default=256, ge=1, le=8192, strict=True)
