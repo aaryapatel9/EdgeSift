@@ -1,18 +1,95 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ArrowUpRight, Braces, Copy, Download, Layers, Play, Save, SquareTerminal, TextCursorInput } from 'lucide-react'
-import { api, render, variables, type Config, type Metrics, type Output, type Revision, type Run, type Template, type Values } from './api'
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Bot,
+  Braces,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  Copy,
+  Cpu,
+  Download,
+  Eye,
+  FileCode2,
+  Menu,
+  PanelLeft,
+  Pencil,
+  Play,
+  Save,
+  SlidersHorizontal,
+  SquareTerminal,
+  UserRound,
+  X,
+} from 'lucide-react'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
+import Sidebar, { starters } from './Sidebar'
+import Empty from './Empty'
+import {
+  api,
+  render,
+  variables,
+  type Config,
+  type Metrics,
+  type Output,
+  type Revision,
+  type Run,
+  type Template,
+  type Values,
+} from './api'
 import Library from './Library'
 import './styles.css'
 import './workspace.css'
 
-const blank: Template = {provider:'mock', model:'echo', system_prompt:'', user_prompt:'', max_tokens:256}
-const example = {...blank, system_prompt:'You are a concise code reviewer.',
-  user_prompt:'Explain why a passing test suite alone cannot prove that a bug is fixed.'}
+const blank: Template = {
+  provider: 'mock',
+  model: 'echo',
+  system_prompt: '',
+  user_prompt: '',
+  max_tokens: 256,
+}
 
 function Playground() {
   const [config, setConfig] = useState<Config>()
-  const [template, setTemplate] = useState(example)
+  const [template, setTemplate] = useState<Template>({
+    ...blank,
+    system_prompt: starters[0].system_prompt,
+    user_prompt: starters[0].user_prompt,
+  })
+  const [tab, setTab] = useState<'History' | 'Library'>()
+  const [collapsed, setCollapsed] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const title = useRef<HTMLInputElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const responsePanel = useRef<HTMLElement>(null)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!menu) return
+    document.querySelector<HTMLButtonElement>('aside .mobile')?.focus()
+    const desktop = window.matchMedia('(min-width: 1001px)')
+    const close = () => setMenu(false)
+    desktop.addEventListener('change', close)
+    return () => {
+      desktop.removeEventListener('change', close)
+      menuToggle.current?.focus()
+    }
+  }, [menu])
+  useEffect(() => {
+    function keyboard(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenu(false)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !tab && !menu) {
+        e.preventDefault()
+        if (!e.repeat) form.current?.requestSubmit()
+      }
+    }
+    window.addEventListener('keydown', keyboard)
+    return () => window.removeEventListener('keydown', keyboard)
+  }, [tab, menu])
   const [name, setName] = useState('Code review')
   const [selected, setSelected] = useState<number>()
   const [values, setValues] = useState<Values>({})
@@ -27,34 +104,53 @@ function Playground() {
   const [json, setJson] = useState(false)
   const live = template.provider === 'gemini'
   const keys = variables(template)
-  const current = Object.fromEntries(keys.map(k => [k,Object.hasOwn(values,k) ? values[k] : '']))
-  const missing = keys.filter(k => !current[k].trim())
-  const valid = config && template.user_prompt.trim() && template.model.trim() &&
-    template.max_tokens >= 1 && template.max_tokens <= config.max_tokens && Number.isInteger(template.max_tokens)
+  const current = Object.fromEntries(
+    keys.map((k) => [k, Object.hasOwn(values, k) ? values[k] : '']),
+  )
+  const missing = keys.filter((k) => !current[k].trim())
+  const valid =
+    config &&
+    template.user_prompt.trim() &&
+    template.model.trim() &&
+    template.max_tokens >= 1 &&
+    template.max_tokens <= config.max_tokens &&
+    Number.isInteger(template.max_tokens)
   const dirty = message === 'Unsaved changes'
   let pretty: string | undefined
   if (result) {
-    try { pretty = JSON.stringify(JSON.parse(result.content),null,2) } catch { /* Plain text */ }
+    try {
+      pretty = JSON.stringify(JSON.parse(result.content), null, 2)
+    } catch {
+      /* Plain text */
+    }
   }
 
   useEffect(() => {
-    Promise.all([api<Config>('models'),api<Revision[]>('prompts'),api<Run[]>('playground/history')])
-      .then(([info,library,history]) => {
+    Promise.all([
+      api<Config>('models'),
+      api<Revision[]>('prompts'),
+      api<Run[]>('playground/history'),
+    ])
+      .then(([info, library, history]) => {
         setConfig(info)
-        setTemplate(t => ({...t,max_tokens:Math.min(t.max_tokens,info.max_tokens)}))
+        setTemplate((t) => ({ ...t, max_tokens: Math.min(t.max_tokens, info.max_tokens) }))
         setVersions(library)
         setRuns(history)
-      }).catch(() => setError('Start or restart the backend on port 8000, then refresh.'))
+      })
+      .catch(() => setError('Start or restart the backend on port 8000, then refresh.'))
   }, [])
 
   function edit(patch: Partial<Template>) {
-    setTemplate({...template,...patch})
+    setTemplate({ ...template, ...patch })
     setMessage('Unsaved changes')
     setError('')
   }
 
-  function load(item?: Revision | Run) {
+  function load(item?: Revision | Run, starter?: number) {
     if (dirty && !window.confirm('Replace your unsaved template changes?')) return
+    setTab(undefined)
+    setMenu(false)
+    setCopied(false)
     setKeep(false)
     setPreview(false)
     setError('')
@@ -64,20 +160,27 @@ function Playground() {
     setSelected(undefined)
     setMessage('')
     if (!item) {
-      setTemplate({...blank,max_tokens:Math.min(256,config?.max_tokens ?? 256)})
-      setName('')
+      setTemplate({ ...blank, max_tokens: Math.min(256, config?.max_tokens ?? 256) })
+      if (starter === undefined) {
+        setName('')
+        requestAnimationFrame(() => title.current?.focus())
+      } else {
+        const { name, system_prompt, user_prompt } = starters[starter]
+        setTemplate((t) => ({ ...t, system_prompt, user_prompt }))
+        setName(name)
+      }
     } else if ('version' in item) {
       setTemplate(item.template)
       setName(item.name)
       setSelected(item.id)
-      setMessage('Loaded v'+item.version)
+      setMessage('Loaded v' + item.version)
     } else if (item.inputs) {
-      const {variables:inputs,...rest} = item.inputs
+      const { variables: inputs, ...rest } = item.inputs
       setValues(inputs)
       setTemplate(rest)
       setName('')
-      if (item.output) setResult({...item,...item.output})
-      setMessage('Loaded run #'+item.id)
+      if (item.output) setResult({ ...item, ...item.output })
+      setMessage('Loaded run #' + item.id)
     }
   }
 
@@ -85,114 +188,385 @@ function Playground() {
     setBusy(true)
     setError('')
     try {
-      const saved = await api<Revision>('prompts',{name:name.trim(),template})
-      setVersions([saved,...versions])
+      const saved = await api<Revision>('prompts', { name: name.trim(), template })
+      setVersions([saved, ...versions])
       setName(saved.name)
       setSelected(saved.id)
-      setMessage('Saved v'+saved.version)
-    } catch (e) { setError((e as Error).message) }
-    finally { setBusy(false) }
+      setMessage('Saved v' + saved.version)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function run() {
     if (!valid || busy || missing.length || (live && !config?.gemini_configured)) return
     setBusy(true)
+    setRunning(true)
+    setCopied(false)
+    if (window.innerWidth <= 850) responsePanel.current?.scrollIntoView({ behavior: 'smooth' })
     setResult(undefined)
     setError('')
     setJson(false)
     try {
-      setResult(await api<Output & Metrics>('playground/run',{...template,variables:current,keep_history:keep}))
-    } catch (e) { setError((e as Error).message) }
-    finally {
+      setResult(
+        await api<Output & Metrics>('playground/run', {
+          ...template,
+          variables: current,
+          keep_history: keep,
+        }),
+      )
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setRunning(false)
       setKeep(false)
-      try { setRuns(await api<Run[]>('playground/history')) }
-      catch { setError(old => old || 'Unable to refresh run history.') }
+      try {
+        setRuns(await api<Run[]>('playground/history'))
+      } catch {
+        setError((old) => old || 'Unable to refresh run history.')
+      }
       setBusy(false)
     }
   }
 
   function download() {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([JSON.stringify({name,template},null,2)],{type:'application/json'}))
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify({ name, template }, null, 2)], { type: 'application/json' }),
+    )
     link.download = 'edgesift-prompt.json'
     link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href),1000)
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
 
-  return <>
-    <header><nav><Layers color="#b19aff"/>EdgeSift <span>/</span> <small>Playground</small>
-      <small className="status"><i className={config ? 'on' : ''}/>{config ? 'Local API connected' : 'API offline'}</small>
-      <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">API docs <ArrowUpRight size={15}/></a>
-    </nav></header>
-    <div className="workspace">
-      <Library revisions={versions} runs={runs} selected={selected} onLoad={load} onNew={() => load()} busy={busy || !config}/>
-      <main>
-        <div className="intro"><h1>Prompt playground</h1>
+  const unavailable = !valid || busy || !!missing.length || (live && !config?.gemini_configured)
+  const editor = (field: 'system_prompt' | 'user_prompt') => {
+    const system = field === 'system_prompt'
+    return (
+      <div className="block">
+        <label htmlFor={field}>
+          {system ? <Bot /> : <UserRound />}
+          {system ? 'System instructions' : 'User prompt'}
+        </label>
+        <textarea
+          id={field}
+          spellCheck={false}
+          disabled={busy}
+          readOnly={preview}
+          required={!system}
+          maxLength={system ? 8000 : 32000}
+          placeholder={
+            system ? 'Describe the model’s role and behaviour…' : 'Write your prompt here…'
+          }
+          value={preview ? render(template[field], current) : template[field]}
+          onChange={(e) => edit({ [field]: e.target.value })}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className={'shell' + (collapsed ? ' collapsed' : '') + (menu ? ' menu' : '')}>
+      {menu && (
+        <button className="shade" aria-label="Dismiss menu" onClick={() => setMenu(false)} />
+      )}
+      <Sidebar
+        online={!!config}
+        active={name}
+        revisions={versions}
+        disabled={busy || !config}
+        open={(value) => {
+          setMenu(false)
+          setTab(value)
+        }}
+        close={() => setMenu(false)}
+        load={(i) => load(undefined, i)}
+        restore={load}
+      />
+      {tab && (
+        <Library
+          tab={tab}
+          revisions={versions}
+          runs={runs}
+          selected={selected}
+          onLoad={load}
+          close={() => setTab(undefined)}
+          busy={busy || !config}
+        />
+      )}
+      <div className="canvas" inert={menu}>
+        <header>
+          <button
+            className="desktop"
+            aria-label="Toggle sidebar"
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            <PanelLeft />
+          </button>
+          <button
+            ref={menuToggle}
+            className="mobile"
+            aria-label="Open menu"
+            onClick={() => setMenu(true)}
+          >
+            <Menu />
+          </button>
+          <span className="compact-brand">
+            <img src="/mark.svg" width="21" alt="" />
+            EdgeSift
+          </span>
+          <span className="crumb">
+            <span>Workspace</span>
+            <ChevronRight />
+            Playground
+          </span>
           <div className="actions">
-            <button className="secondary" disabled={!valid} onClick={download}><Download size={15}/>Export</button>
-            <button disabled={!valid || !name.trim() || busy} onClick={save}><Save size={15}/>Save version</button>
+            <button
+              className="export"
+              aria-label="Export prompt"
+              disabled={!valid}
+              onClick={download}
+            >
+              <Download />
+              <span>Export</span>
+            </button>
+            <button className="save" disabled={!valid || !name.trim() || busy} onClick={save}>
+              <Save />
+              {busy && !running ? 'Saving…' : 'Save version'}
+            </button>
           </div>
-        </div>
-        <form onSubmit={e => {e.preventDefault(); void run()}}>
-          <fieldset disabled={busy || !config}>
-            <label>Prompt name<input value={name} maxLength={80} placeholder="Untitled" onChange={e => {
-              setName(e.target.value);setMessage('Unsaved changes');setSelected(undefined)
-            }}/></label>
-            <label>Provider<select value={template.provider} onChange={e => {
-              const provider = e.target.value as Template['provider']
-              edit({provider,model:provider==='mock' ? 'echo' : config?.gemini ?? ''})
-              setResult(undefined)
-            }}><option value="mock">Mock · offline</option><option value="gemini">Google Gemini</option></select></label>
-            <label>Model<input disabled={!live} required value={template.model} placeholder="Model ID"
-              onChange={e => edit({model:e.target.value.trim()})}/></label>
-            <label>Max tokens<input type="number" min="1" max={config?.max_tokens} required disabled={!live}
-              value={template.max_tokens || ''} onChange={e => edit({max_tokens:Number(e.target.value)})}/></label>
-          </fieldset>
-          <div className="notice"><small>{!live ? 'Mock echoes the rendered user prompt locally.'
-            : config?.gemini_configured ? 'Both prompts go to Google. Usage charges may apply.'
-            : 'Configure GEMINI_API_KEY and restart the API.'}</small><small role="status">{message}</small></div>
-          {error && <div className="error" role="alert">{error}</div>}
-          <div className="panels">
-            <section>
-              <h2><TextCursorInput size={17}/>Input
-                <button className="subtle" type="button" onClick={()=>setPreview(!preview)}>{preview?'Edit template':'Preview'}</button>
-              </h2>
-              <label>System instructions<textarea disabled={busy} readOnly={preview} maxLength={8000} rows={3}
-                value={preview ? render(template.system_prompt,current) : template.system_prompt}
-                onChange={e => edit({system_prompt:e.target.value})}/></label>
-              <label>User prompt<textarea disabled={busy} readOnly={preview} required maxLength={32000} rows={6}
-                value={preview ? render(template.user_prompt,current) : template.user_prompt}
-                onChange={e => edit({user_prompt:e.target.value})}/></label>
-              <div className="variables">
-                <small><Braces size={16}/>Variables <span>Use {'{{name}}'} in either prompt</span></small>
-                {keys.map(k => <label key={k}>{k}<textarea rows={2} required disabled={busy} maxLength={32000} value={current[k]}
-                  placeholder={'Enter '+k} onChange={e => setValues({...values,[k]:e.target.value})}/></label>)}
+        </header>
+        <main>
+          <div className="title-row">
+            <label className="title">
+              <input
+                aria-label="Prompt name"
+                ref={title}
+                maxLength={80}
+                value={name}
+                disabled={busy}
+                placeholder="Untitled prompt"
+                style={{ width: Math.max(5, name.length || 15) + 'ch' }}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  setMessage('Unsaved changes')
+                  setSelected(undefined)
+                }}
+              />
+              <Pencil />
+            </label>
+            <span className="state" role="status">
+              {message || 'Draft'}
+            </span>
+            <button form="playground" className="primary" disabled={unavailable}>
+              <Play fill="currentColor" />
+              {running ? 'Running…' : 'Run prompt'}
+              <kbd>Ctrl ↵</kbd>
+            </button>
+          </div>
+          <form
+            ref={form}
+            id="playground"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void run()
+            }}
+          >
+            <fieldset disabled={busy || !config} aria-label="Model settings">
+              <div className="control">
+                <label htmlFor="provider">Provider</label>
+                <div className="field">
+                  <Cpu />
+                  <select
+                    id="provider"
+                    value={template.provider}
+                    onChange={(e) => {
+                      const provider = e.target.value as Template['provider']
+                      edit({
+                        provider,
+                        model: provider === 'mock' ? 'echo' : (config?.gemini ?? ''),
+                      })
+                      setResult(undefined)
+                    }}
+                  >
+                    <option value="mock">Mock · local</option>
+                    <option value="gemini">Google Gemini</option>
+                  </select>
+                  <ChevronDown />
+                </div>
               </div>
-              <footer>
-                <label className="check"><input type="checkbox" disabled={busy} checked={keep} onChange={e=>setKeep(e.target.checked)}/>Save inputs &amp; response locally</label>
-                <button disabled={!valid || busy || !!missing.length || (live && !config?.gemini_configured)}>
-                  <Play size={14} fill="currentColor"/>{busy ? 'Working…' : live ? 'Run on Gemini' : 'Run mock'}
+              <div className="control">
+                <label htmlFor="model">Model</label>
+                <div className="field">
+                  <input
+                    id="model"
+                    disabled={!live}
+                    required
+                    value={template.model}
+                    placeholder="Model ID"
+                    onChange={(e) => edit({ model: e.target.value.trim() })}
+                  />
+                </div>
+              </div>
+              <div className="control">
+                <label htmlFor="tokens">Max tokens</label>
+                <div className="field">
+                  <SlidersHorizontal />
+                  <input
+                    type="number"
+                    id="tokens"
+                    required
+                    min="1"
+                    max={config?.max_tokens}
+                    disabled={!live}
+                    value={template.max_tokens || ''}
+                    onChange={(e) => edit({ max_tokens: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+            </fieldset>
+            {live && (
+              <p className="hint">
+                {config?.gemini_configured
+                  ? 'Both prompts go to Google. Usage charges may apply.'
+                  : 'Set GEMINI_API_KEY and restart the API.'}
+              </p>
+            )}
+            {error && (
+              <div className="error" role="alert">
+                {error}
+                <button type="button" aria-label="Dismiss error" onClick={() => setError('')}>
+                  <X />
                 </button>
-              </footer>
-            </section>
-            <section aria-live="polite">
-              <h2><SquareTerminal size={17}/>Last response
-                {pretty && <button type="button" className="subtle" onClick={()=>setJson(!json)}>{json?'Raw':'JSON'}</button>}
-                {result && <button className="subtle" type="button" onClick={()=>navigator.clipboard.writeText(result.content)
-                  .catch(()=>setError('Clipboard unavailable. Select the response to copy it.'))}><Copy size={14}/>Copy</button>}
-              </h2>
-              {result ? <article><small>{result.provider} / {result.model} · {result.finish_reason ?? 'complete'}</small>
-                <pre>{json ? pretty : result.content}</pre></article> :
-                <div className="empty"><Activity size={34}/>{busy ? 'Working…' : 'Run a prompt to see the output'}</div>}
-              <footer>{['Latency','Input tokens','Output tokens'].map((key,index) =>
-                <div key={key}><small>{key}</small><strong>{result ?
-                  [result.latency_ms+' ms',result.input_tokens,result.output_tokens][index] ?? '—' : '—'}</strong></div>)}</footer>
-            </section>
-          </div>
-        </form>
-      </main>
+              </div>
+            )}
+            <div className="panels">
+              <section className="editor">
+                <div className="panel-head">
+                  <h2>
+                    <FileCode2 />
+                    Prompt editor
+                  </h2>
+                  <button type="button" aria-pressed={preview} onClick={() => setPreview(!preview)}>
+                    <Eye />
+                    {preview ? 'Edit template' : 'Preview'}
+                  </button>
+                </div>
+                {editor('system_prompt')}
+                {editor('user_prompt')}
+                <div className="variables">
+                  <div>
+                    <Braces />
+                    Variables <span>{keys.length}</span>
+                  </div>
+                  {keys.length === 0 ? (
+                    <small>
+                      Type <code>{'{{name}}'}</code> in a prompt to add a variable.
+                    </small>
+                  ) : (
+                    keys.map((k) => (
+                      <label key={k}>
+                        {k}
+                        <textarea
+                          rows={1}
+                          required
+                          disabled={busy}
+                          maxLength={32000}
+                          value={current[k]}
+                          placeholder={'Enter ' + k}
+                          onChange={(e) => setValues({ ...values, [k]: e.target.value })}
+                        />
+                      </label>
+                    ))
+                  )}
+                </div>
+              </section>
+              <section className="output" ref={responsePanel} aria-live="polite">
+                <div className="panel-head">
+                  <h2>
+                    <SquareTerminal />
+                    Response
+                  </h2>
+                  {pretty && (
+                    <button type="button" onClick={() => setJson(!json)}>
+                      {json ? 'Raw' : 'JSON'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!result}
+                    aria-label="Copy response"
+                    title="Copy response"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(result!.content)
+                        setCopied(true)
+                        setTimeout(() => setCopied(false), 1500)
+                      } catch {
+                        setError('Clipboard unavailable. Select the response to copy it.')
+                      }
+                    }}
+                  >
+                    {copied ? <Check /> : <Copy />}
+                  </button>
+                </div>
+                {result ? (
+                  <article>
+                    <small>
+                      {result.provider === 'mock'
+                        ? 'Mock · local echo'
+                        : result.model + ' · ' + (result.finish_reason ?? 'complete')}
+                    </small>
+                    <pre>{json ? pretty : result.content}</pre>
+                  </article>
+                ) : (
+                  <Empty running={running} />
+                )}
+                <footer>
+                  {[Clock3, ArrowDownToLine, ArrowUpFromLine].map((Icon, i) => (
+                    <div key={i}>
+                      <small>
+                        <Icon />
+                        {['Latency', 'Input tokens', 'Output tokens'][i]}
+                      </small>
+                      <strong>
+                        {result
+                          ? ([result.latency_ms + ' ms', result.input_tokens, result.output_tokens][
+                              i
+                            ] ?? '—')
+                          : '—'}
+                      </strong>
+                    </div>
+                  ))}
+                </footer>
+              </section>
+            </div>
+            <div className="below">
+              <label className="keep">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={keep}
+                  onChange={(e) => setKeep(e.target.checked)}
+                />
+                Save inputs &amp; response locally
+              </label>
+              <small>
+                {missing.length
+                  ? 'Fill in all variables to run.'
+                  : !live
+                    ? 'Mock echoes your prompt without calling a model.'
+                    : 'Live request · Google Gemini'}
+              </small>
+            </div>
+          </form>
+        </main>
+      </div>
     </div>
-  </>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(<Playground />)
