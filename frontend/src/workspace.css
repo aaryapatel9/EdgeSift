@@ -92,10 +92,6 @@ dialog::backdrop {
   nav {
     gap: 3px;
   }
-  .control {
-    padding-inline: 14px;
-    gap: 8px;
-  }
 }
 @media (max-width: 1080px) {
   .mast {
@@ -114,29 +110,17 @@ dialog::backdrop {
   .connection span {
     display: flex;
   }
-  .control {
-    display: block;
-  }
-  .field {
-    margin-top: 5px;
-  }
-  #playground > fieldset {
-    padding-block: 11px;
-    grid-template-columns: 1fr 1.3fr 0.72fr;
-  }
+
   kbd {
     display: none;
   }
 }
-@media (max-width: 850px) {
+@media (max-width: 960px) {
   .panels {
     display: block;
     min-height: 0;
   }
-  [data-focus=''] .editor {
-    border: 0;
-    border-bottom: 1px solid var(--line);
-  }
+
   .output .empty {
     min-height: 265px;
   }
@@ -199,18 +183,7 @@ dialog::backdrop {
   .title {
     max-width: calc(100% - 72px);
   }
-  #playground > fieldset {
-    grid-template-columns: 1fr 116px;
-    row-gap: 8px;
-  }
-  .control {
-    padding-inline: 10px;
-  }
-  .control:nth-child(2) {
-    grid-row: 2;
-    grid-column: 1/-1;
-    border: 0;
-  }
+
   .block,
   .variables,
   footer,
@@ -271,4 +244,103 @@ dialog::backdrop {
 }
 [data-theme='dark'] .remove {
   color: #ff9983;
+}
+
+@media (max-width: 960px) {
+  .wire {
+    width: 2px;
+    height: 32px;
+    margin: auto;
+  }
+  .wire:before,
+  .wire:after {
+    left: -6px;
+    right: auto;
+  }
+  .wire:before {
+    top: -6px;
+  }
+  .wire:after {
+    top: auto;
+    bottom: -6px;
+  }
+  .wire i {
+    display: none;
+  }
+  .panels fieldset {
+    display: grid;
+    grid-template-columns: 32% 1fr 1fr;
+    padding-bottom: 0;
+  }
+  .panels fieldset .panel-head {
+    grid-column: 1/-1;
+  }
+  .signal {
+    grid-column: 1;
+    grid-row: 2/4;
+    border: 0;
+  }
+  .signal canvas {
+    height: 156px;
+  }
+  .control {
+    margin: 10px 12px;
+  }
+  .control:nth-child(4) {
+    grid-row: 3;
+    grid-column: 2/4;
+  }
+  .trace {
+    gap: 12px;
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .trace-bars {
+    flex-basis: 100%;
+    order: 4;
+  }
+  .trace span {
+    margin-left: auto;
+    max-width: 40%;
+  }
+}
+@media (max-width: 560px) {
+  .panels fieldset {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    padding-bottom: 10px;
+  }
+  .signal {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .control:nth-child(4) {
+    grid-row: 4;
+    grid-column: 1/-1;
+  }
+  .control {
+    margin: 8px 9px 0;
+  }
+  .trace strong {
+    font-size: 12px;
+  }
+  .trace > button {
+    padding: 3px;
+    font-size: 12px;
+  }
+  .trace span {
+    font-size: 10px;
+    max-width: 32%;
+  }
+}
+
+@media (max-width: 710px) {
+  .trace span {
+    max-width: none;
+    flex-basis: 100%;
+    order: 5;
+    text-align: center;
+  }
+  .trace > button {
+    margin-left: auto;
+  }
 }

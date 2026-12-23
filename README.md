@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open [the playground](http://127.0.0.1:5173) and choose **Run prompt** with **Mock · local** selected. The offline provider echoes your input and measures local execution time. It ignores system instructions and token limits. You can also send JSON to `POST /api/v1/playground/run` through the [API docs](http://127.0.0.1:8000/docs).
+Open [the playground](http://127.0.0.1:5173) and choose **Run flow** with **Mock · local** selected. The offline provider echoes your input and measures local execution time. It ignores system instructions and token limits. You can also send JSON to `POST /api/v1/playground/run` through the [API docs](http://127.0.0.1:8000/docs).
 
 ```json
 {
@@ -28,6 +28,8 @@ Open [the playground](http://127.0.0.1:5173) and choose **Run prompt** with **Mo
   "user_prompt": "Which pull requests were merged this week?"
 }
 ```
+
+The canvas connects **Prompt**, **Model** and **Response**. Use the model card to switch providers or pause its decorative animation. The run trace shows up to 36 recent calls, oldest on the left. Select a bar to inspect the model, latency and status. Heights use square-root scaling with a minimum visible height. The running timer measures time in the browser, while completed latency comes from the backend.
 
 ## Use Gemini
 
@@ -42,7 +44,7 @@ Open the folder beside the prompt title to switch templates or reopen a recent p
 1. Name a prompt and enter `Explain {{topic}} to a {{reader}}.` in the editor.
 2. Fill in the two generated fields. Use **Preview** to see exactly what EdgeSift will send. You can use the same variable in both prompts. Values are inserted once and never executed as code.
 3. Choose **Save version**. Edit the text and save again under the same name. Open **Compare versions** in the library to inspect changes. Select any version to restore it, then save to create another revision.
-4. Choose **Run prompt** with **Mock · local** selected to test the rendered user prompt offline. The response panel supports copying and formatted JSON when the response is valid JSON.
+4. Choose **Run flow** with **Mock · local** selected to test the rendered user prompt offline. The response panel supports copying and formatted JSON when the response is valid JSON.
 
 **Storage.** SQLite keeps call metrics in `backend/edgesift.db`. History shows the latest 50 calls. Select **Save inputs & response locally** before a run to keep its inputs, variable values and available output for later. This resets after each run. Loading a run never sends a new request. Existing calls without snapshots show metrics only.
 

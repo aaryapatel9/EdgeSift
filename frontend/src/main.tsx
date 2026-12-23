@@ -29,6 +29,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import { Navigation, PromptPicker, starters, type Tool } from './Navigation'
 import Empty from './Empty'
+import { Signal, Trace } from './Signal'
 import {
   api,
   render,
@@ -66,7 +67,7 @@ function Playground() {
   const [menu, setMenu] = useState(false)
   const [running, setRunning] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [dark, setDark] = useState(() => localStorage.getItem('edgesift-theme') === 'dark')
+  const [dark, setDark] = useState(() => localStorage.getItem('edgesift-canvas-theme') !== 'light')
   const [focus, setFocus] = useState<'editor' | 'response' | null>(null)
   const [adding, setAdding] = useState(false)
   const [variable, setVariable] = useState('')
@@ -74,7 +75,7 @@ function Playground() {
   const input = useRef<HTMLInputElement>(null)
   const variableValid = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(variable)
   useEffect(() => {
-    localStorage.setItem('edgesift-theme', dark ? 'dark' : 'light')
+    localStorage.setItem('edgesift-canvas-theme', dark ? 'dark' : 'light')
   }, [dark])
   useEffect(() => {
     if (adding) input.current?.focus()
@@ -250,7 +251,14 @@ function Playground() {
     setBusy(true)
     setRunning(true)
     setCopied(false)
-    if (window.innerWidth <= 850) responsePanel.current?.scrollIntoView({ behavior: 'smooth' })
+    if (window.innerWidth <= 960)
+      requestAnimationFrame(() =>
+        responsePanel.current?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'instant'
+            : 'smooth',
+        }),
+      )
     setResult(undefined)
     setError('')
     setJson(false)
@@ -400,7 +408,6 @@ function Playground() {
               {message || 'Draft'}
             </span>
             <div className="actions">
-              {' '}
               <button
                 className="export"
                 aria-label="Export prompt"
@@ -416,7 +423,7 @@ function Playground() {
               </button>
               <button form="playground" className="primary" disabled={!!unavailable || adding}>
                 <Play fill="currentColor" />
-                {running ? 'Running…' : 'Run prompt'}
+                {running ? 'Running…' : 'Run flow'}
                 <kbd>Ctrl ↵</kbd>
               </button>
             </div>
@@ -433,59 +440,6 @@ function Playground() {
               void run()
             }}
           >
-            <fieldset disabled={busy || !config} aria-label="Model settings">
-              <div className="control">
-                <label htmlFor="provider">Provider</label>
-                <div className="field">
-                  <Cpu />
-                  <select
-                    id="provider"
-                    value={template.provider}
-                    onChange={(e) => {
-                      const provider = e.target.value as Template['provider']
-                      edit({
-                        provider,
-                        model: provider === 'mock' ? 'echo' : (config?.gemini ?? ''),
-                      })
-                      setResult(undefined)
-                    }}
-                  >
-                    <option value="mock">Mock · local</option>
-                    <option value="gemini">Google Gemini</option>
-                  </select>
-                  <ChevronDown />
-                </div>
-              </div>
-              <div className="control">
-                <label htmlFor="model">Model</label>
-                <div className="field">
-                  <input
-                    id="model"
-                    disabled={!live}
-                    required
-                    value={template.model}
-                    placeholder="Model ID"
-                    onChange={(e) => edit({ model: e.target.value.trim() })}
-                  />
-                </div>
-              </div>
-              <div className="control">
-                <label htmlFor="tokens">Max tokens</label>
-                <div className="field">
-                  <SlidersHorizontal />
-                  <input
-                    type="number"
-                    id="tokens"
-                    required
-                    min="1"
-                    max={config?.max_tokens}
-                    disabled={!live}
-                    value={template.max_tokens || ''}
-                    onChange={(e) => edit({ max_tokens: Number(e.target.value) })}
-                  />
-                </div>
-              </div>
-            </fieldset>
             {live && (
               <p className="hint">
                 {config?.gemini_configured
@@ -501,12 +455,12 @@ function Playground() {
                 </button>
               </div>
             )}
-            <div className="panels">
+            <div className="panels" data-running={running}>
               <section className="editor">
                 <div className="panel-head">
                   <h2>
                     <FileCode2 />
-                    Prompt editor
+                    Prompt
                   </h2>
                   <button
                     type="button"
@@ -608,6 +562,73 @@ function Playground() {
                   )}
                 </div>
               </section>
+              <div className="wire left-wire" aria-hidden="true">
+                <i />
+              </div>
+              <fieldset disabled={busy || !config} aria-label="Model settings">
+                <div className="panel-head">
+                  <h2>
+                    <Cpu />
+                    Model
+                  </h2>
+                  <span className="node-id">{running ? 'RUNNING' : live ? 'GEMINI' : 'LOCAL'}</span>
+                </div>
+                <Signal running={running} />
+                <div className="control">
+                  <label htmlFor="provider">Provider</label>
+                  <div className="field">
+                    <select
+                      id="provider"
+                      value={template.provider}
+                      onChange={(e) => {
+                        const provider = e.target.value as Template['provider']
+                        edit({
+                          provider,
+                          model: provider === 'mock' ? 'echo' : (config?.gemini ?? ''),
+                        })
+                        setResult(undefined)
+                      }}
+                    >
+                      <option value="mock">Mock · local</option>
+                      <option value="gemini">Google Gemini</option>
+                    </select>
+                    <ChevronDown />
+                  </div>
+                </div>
+                <div className="control">
+                  <label htmlFor="model">Model ID</label>
+                  <div className="field">
+                    <input
+                      id="model"
+                      disabled={!live}
+                      required
+                      value={template.model}
+                      placeholder="Model ID"
+                      onChange={(e) => edit({ model: e.target.value.trim() })}
+                    />
+                  </div>
+                </div>
+                <div className="control">
+                  <label htmlFor="tokens">Max tokens</label>
+                  <div className="field">
+                    <SlidersHorizontal />
+                    <input
+                      type="number"
+                      id="tokens"
+                      required
+                      min="1"
+                      max={config?.max_tokens}
+                      disabled={!live}
+                      value={template.max_tokens || ''}
+                      onChange={(e) => edit({ max_tokens: Number(e.target.value) })}
+                    />
+                  </div>
+                </div>
+              </fieldset>
+
+              <div className="wire right-wire" aria-hidden="true">
+                <i />
+              </div>
               <section className="output" ref={responsePanel} aria-live="polite">
                 <div className="panel-head">
                   <h2>
@@ -716,6 +737,7 @@ function Playground() {
               </small>
             </div>
           </form>
+          <Trace runs={runs} running={running} open={() => setTab('History')} />
         </main>
       </div>
     </div>
