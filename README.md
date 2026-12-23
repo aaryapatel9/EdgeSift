@@ -89,10 +89,20 @@ Example import file
 
 Use `POST /api/v1/datasets/generate` with a playground request, selecting `mock` for local variations or `gemini` for generated cases. Send the array as `cases` alongside a playground request named `settings` to `POST /api/v1/datasets/run`. Checks are `nonempty`, `json`, `equals`, `contains` and `excludes`. The last three require case-sensitive `expected` text.
 
+## Reduce a failure
+
+1. Choose **Mock · local** and open **Datasets**. Add a case with the input `Please remove the word purple from this example.` and the check **Excludes** with expected text `purple`.
+2. Run the dataset. Mock echoes the input, so that check fails. Expand **Reduce failure** on the failed row, leave the limit at 24 evaluations and choose **Start reduction**.
+3. Inspect the shorter input, its response and the evaluation log. **Add as new case** preserves the original and appends the shorter example with the same assertion if the dataset has room. Rerun both to check reproducibility.
+
+The reducer retests the original first, then tries removing whitespace and progressively smaller chunks. It keeps an edit only when the same assertion fails. Provider errors stop the search. The result is the shortest failure observed during this search. Other shorter examples may exist, and a model can behave differently on another run.
+
+Use `POST /api/v1/datasets/reduce` with playground `settings`, one `case` and an integer `budget` (default 8). The original counts toward the limit of 2–32 evaluations for Mock or 2–8 for Gemini. Gemini sends each attempted input and the system instructions to Google. Charges may apply and the provider may retry a temporary outage once. Reduction saves only call metrics in history, regardless of the dataset snapshot setting.
+
 ## Development checks
 
 Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` inside `backend/`. Run `npm run build` inside `frontend/` to type-check and bundle the client.
 
 ## Roadmap
 
-Planned features include failure reduction, prompt optimisation and cost analytics.
+Planned features include prompt optimisation and cost analytics.

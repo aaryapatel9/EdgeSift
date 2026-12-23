@@ -183,3 +183,60 @@
     flex: 1 1 130px;
   }
 }
+
+.ds-case b[data-status='fail'],
+.ds-case b[data-status='error'],
+.dataset .reducer [role='alert'] {
+  color: var(--orange);
+}
+.reducer {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.reducer > summary {
+  color: var(--accent);
+  width: fit-content;
+}
+.reducer > summary svg {
+  vertical-align: middle;
+  margin-inline: 3px;
+}
+.limits,
+.limits label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.limits {
+  margin: 12px 0;
+  justify-content: space-between;
+}
+.limits select {
+  width: auto;
+}
+.limits button {
+  background: var(--tint);
+  color: var(--accent);
+}
+.limits button:hover {
+  background: var(--hover);
+}
+.reduction-result {
+  background: var(--secondary);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 14px;
+}
+.dataset .reduction-result > pre {
+  color: var(--ink);
+  border-left: 2px solid var(--accent);
+  padding: 8px 12px;
+  background: var(--surface);
+}
+.reduction-result ol {
+  padding-left: 26px;
+  font: 12px/1.8 var(--mono);
+  color: var(--muted);
+}

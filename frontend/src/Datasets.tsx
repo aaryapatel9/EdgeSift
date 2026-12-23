@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Play, Plus, TableProperties, Trash2, Upload, X } from 'lucide-react'
+import { Shrink, Download, Play, Plus, TableProperties, Trash2, Upload, X } from 'lucide-react'
 import {
   api,
   render,
@@ -55,6 +55,154 @@ function parseRows(source: string): Row[] {
     if (!valid(row)) throw new Error()
     return row
   })
+}
+
+type Report = {
+  reason: 'not_reproduced' | 'budget' | 'finished' | 'error'
+  text: string | null
+  result: Output | null
+  error: string | null
+  trials: { size: number; status: Verdict['status'] }[]
+}
+
+function Reducer({
+  row,
+  settings,
+  start,
+  finish,
+  add,
+}: {
+  row: Row
+  settings: Template & { variables: Values }
+  start: () => void
+  finish: () => void
+  add?: (text: string) => void
+}) {
+  const live = settings.provider === 'gemini'
+  const [budget, setBudget] = useState(live ? 4 : 24)
+  const [report, setReport] = useState<Report>()
+  const [error, setError] = useState('')
+  const [working, setWorking] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const size = Array.from(row.text).length
+  const reduced = report?.text && report.text !== row.text ? report.text : null
+  async function reduce() {
+    if (working) return
+    start()
+    setWorking(true)
+    setError('')
+    setReport(undefined)
+    setCopied(false)
+    try {
+      setReport(await api<Report>('datasets/reduce', { settings, case: row, budget }))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setWorking(false)
+      finish()
+    }
+  }
+  return (
+    <details className="reducer">
+      <summary>
+        <Shrink /> Reduce failure
+      </summary>
+      <p>
+        Recheck the original, then remove chunks while the same check fails. Only call metrics are
+        saved.
+      </p>
+      <div className="limits">
+        <label>
+          Evaluation limit{' '}
+          <select value={budget} onChange={(e) => setBudget(Number(e.target.value))}>
+            {(live ? [2, 4, 8] : [4, 8, 16, 24, 32]).map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={reduce} disabled={working}>
+          {working ? 'Reducing…' : live ? 'Start Gemini reduction' : 'Start reduction'}
+        </button>
+      </div>
+      {live && (
+        <p>
+          Up to {budget} evaluations send variants and system instructions to Google. Charges may
+          apply. Temporary outages may trigger a retry.
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {report && (
+        <div className="reduction-result" role="status">
+          <strong>
+            {reduced
+              ? size + ' → ' + Array.from(reduced).length + ' characters'
+              : report.reason === 'not_reproduced'
+                ? 'Original passed on recheck'
+                : report.reason === 'error'
+                  ? 'Reduction interrupted'
+                  : 'No shorter failure found'}
+          </strong>
+          <p>
+            {report.trials.length} evaluations ·{' '}
+            {report.reason === 'budget'
+              ? 'Limit reached'
+              : report.reason === 'error'
+                ? 'Provider error'
+                : report.reason === 'not_reproduced'
+                  ? 'Failure did not repeat'
+                  : 'Search finished'}
+          </p>
+          {report.error && <p role="alert">{report.error}</p>}
+          {reduced && (
+            <>
+              <pre>{reduced}</pre>
+              <details>
+                <summary>Response to reduced input</summary>
+                <pre>{report.result?.content}</pre>
+              </details>
+              <div className="limits">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(reduced)
+                      setCopied(true)
+                    } catch {
+                      setError('Select the reduced input to copy it.')
+                    }
+                  }}
+                >
+                  {copied ? 'Copied' : 'Copy input'}
+                </button>
+                {add && (
+                  <button type="button" onClick={() => add(reduced)}>
+                    <Plus />
+                    Add as new case
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          <details>
+            <summary>Evaluation log</summary>
+            <ol>
+              {report.trials.map((t, i) => (
+                <li key={i}>
+                  {i === 0 ? 'Original · ' : ''}
+                  {t.size} characters ·{' '}
+                  {t.status === 'fail'
+                    ? 'Check failed, kept'
+                    : t.status === 'pass'
+                      ? 'Check passed'
+                      : 'Provider error'}
+                </li>
+              ))}
+            </ol>
+          </details>
+        </div>
+      )}
+    </details>
+  )
 }
 
 export default function Datasets({ open, config, template, values, close, refresh }: Props) {
@@ -335,6 +483,33 @@ export default function Datasets({ open, config, template, values, close, refres
                   <summary>Response · {verdict.result.latency_ms} ms</summary>
                   <pre>{verdict.result.content}</pre>
                 </details>
+              )}
+              {verdict?.status === 'fail' && (
+                <Reducer
+                  row={row}
+                  settings={settings}
+                  start={() => {
+                    setBusy('Reducing…')
+                    setError('')
+                  }}
+                  finish={() => {
+                    setBusy('')
+                    void refresh()
+                  }}
+                  add={
+                    rows.length >= 12
+                      ? undefined
+                      : (text) =>
+                          replace([
+                            ...rows,
+                            {
+                              ...row,
+                              text,
+                              name: 'Reduced · ' + Array.from(row.name).slice(0, 70).join(''),
+                            },
+                          ])
+                  }
+                />
               )}
             </fieldset>
           )
