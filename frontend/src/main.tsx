@@ -7,7 +7,6 @@ import {
   Braces,
   Check,
   ChevronDown,
-  ChevronRight,
   Clock3,
   Copy,
   Cpu,
@@ -15,10 +14,7 @@ import {
   Eye,
   FileCode2,
   Maximize2,
-  Menu,
   Minimize2,
-  Moon,
-  PanelLeft,
   Pencil,
   Play,
   Plus,
@@ -26,13 +22,12 @@ import {
   Save,
   SlidersHorizontal,
   SquareTerminal,
-  Sun,
   UserRound,
   X,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
-import Sidebar, { starters } from './Sidebar'
+import { Navigation, PromptPicker, starters, type Tool } from './Navigation'
 import Empty from './Empty'
 import {
   api,
@@ -67,8 +62,7 @@ function Playground() {
     system_prompt: starters[0].system_prompt,
     user_prompt: starters[0].user_prompt,
   })
-  const [tab, setTab] = useState<'History' | 'Library' | 'Compare' | 'Datasets'>()
-  const [collapsed, setCollapsed] = useState(false)
+  const [tab, setTab] = useState<Tool>()
   const [menu, setMenu] = useState(false)
   const [running, setRunning] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -88,16 +82,16 @@ function Playground() {
   const title = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const responsePanel = useRef<HTMLElement>(null)
-  const menuToggle = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!menu) return
-    document.querySelector<HTMLButtonElement>('aside .mobile')?.focus()
-    const desktop = window.matchMedia('(min-width: 1001px)')
-    const close = () => setMenu(false)
-    desktop.addEventListener('change', close)
+    const dismiss = (e: Event) => {
+      if (e.target instanceof Element && !e.target.closest('.picker')) setMenu(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
     return () => {
-      desktop.removeEventListener('change', close)
-      menuToggle.current?.focus()
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
     }
   }, [menu])
   useEffect(() => {
@@ -333,26 +327,14 @@ function Playground() {
   }
 
   return (
-    <div
-      data-theme={dark ? 'dark' : 'light'}
-      data-focus={focus ?? ''}
-      className={'shell' + (collapsed ? ' collapsed' : '') + (menu ? ' menu' : '')}
-    >
-      {menu && (
-        <button className="shade" aria-label="Dismiss menu" onClick={() => setMenu(false)} />
-      )}
-      <Sidebar
+    <div data-theme={dark ? 'dark' : 'light'} data-focus={focus ?? ''} className="shell">
+      <Navigation
         online={!!config}
-        active={name}
-        revisions={versions}
         disabled={busy || !config}
-        open={(value) => {
-          setMenu(false)
-          setTab(value)
-        }}
-        close={() => setMenu(false)}
-        load={(i) => load(undefined, i)}
-        restore={load}
+        dark={dark}
+        toggle={() => setDark(!dark)}
+        open={setTab}
+        create={() => load()}
       />
       {tab === 'Compare' && config && (
         <Compare
@@ -384,59 +366,18 @@ function Playground() {
           busy={busy || !config}
         />
       )}
-      <div className="canvas" inert={menu}>
-        <header>
-          <button
-            className="desktop"
-            aria-label="Toggle sidebar"
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            <PanelLeft />
-          </button>
-          <button
-            ref={menuToggle}
-            className="mobile"
-            aria-label="Open menu"
-            onClick={() => setMenu(true)}
-          >
-            <Menu />
-          </button>
-          <span className="compact-brand">
-            <img src="/mark.svg" width="21" alt="" />
-            EdgeSift
-          </span>
-          <span className="crumb">
-            <span>Workspace</span>
-            <ChevronRight />
-            Playground
-          </span>
-          <div className="actions">
-            <button
-              type="button"
-              className="theme"
-              title={dark ? 'Use light theme' : 'Use dark theme'}
-              aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-              onClick={() => setDark(!dark)}
-            >
-              {dark ? <Sun /> : <Moon />}
-            </button>
-            <button
-              className="export"
-              aria-label="Export prompt"
-              disabled={!valid}
-              onClick={download}
-            >
-              <Download />
-              <span>Export</span>
-            </button>
-            <button className="save" disabled={!valid || !name.trim() || busy} onClick={save}>
-              <Save />
-              {busy && !running ? 'Saving…' : 'Save version'}
-            </button>
-          </div>
-        </header>
+      <div className="canvas">
         <main>
           <div className="title-row">
+            <PromptPicker
+              disabled={busy || !config}
+              menu={menu}
+              toggle={() => setMenu(!menu)}
+              active={name}
+              revisions={versions}
+              load={(i) => load(undefined, i)}
+              restore={load}
+            />
             <label className="title">
               <input
                 aria-label="Prompt name"
@@ -458,11 +399,27 @@ function Playground() {
             <span className="state" role="status">
               {message || 'Draft'}
             </span>
-            <button form="playground" className="primary" disabled={!!unavailable || adding}>
-              <Play fill="currentColor" />
-              {running ? 'Running…' : 'Run prompt'}
-              <kbd>Ctrl ↵</kbd>
-            </button>
+            <div className="actions">
+              {' '}
+              <button
+                className="export"
+                aria-label="Export prompt"
+                title="Export prompt"
+                disabled={!valid}
+                onClick={download}
+              >
+                <Download />
+              </button>
+              <button className="save" disabled={!valid || !name.trim() || busy} onClick={save}>
+                <Save />
+                {busy && !running ? 'Saving…' : 'Save version'}
+              </button>
+              <button form="playground" className="primary" disabled={!!unavailable || adding}>
+                <Play fill="currentColor" />
+                {running ? 'Running…' : 'Run prompt'}
+                <kbd>Ctrl ↵</kbd>
+              </button>
+            </div>
           </div>
           <form
             ref={form}

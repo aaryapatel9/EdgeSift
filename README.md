@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open [the playground](http://127.0.0.1:5173) and choose **Run mock**. The offline provider echoes your input and measures local execution time. It ignores system instructions and token limits. You can also send JSON to `POST /api/v1/playground/run` through the [API docs](http://127.0.0.1:8000/docs).
+Open [the playground](http://127.0.0.1:5173) and choose **Run prompt** with **Mock · local** selected. The offline provider echoes your input and measures local execution time. It ignores system instructions and token limits. You can also send JSON to `POST /api/v1/playground/run` through the [API docs](http://127.0.0.1:8000/docs).
 
 ```json
 {
@@ -37,10 +37,12 @@ For a single live check, run `uv run --locked python smoke_gemini.py` inside `ba
 
 ## Templates and history
 
+Open the folder beside the prompt title to switch templates or reopen a recent prompt. Use **Library** and **History** in the top navigation to browse all saved versions and recent runs.
+
 1. Name a prompt and enter `Explain {{topic}} to a {{reader}}.` in the editor.
 2. Fill in the two generated fields. Use **Preview** to see exactly what EdgeSift will send. You can use the same variable in both prompts. Values are inserted once and never executed as code.
 3. Choose **Save version**. Edit the text and save again under the same name. Open **Compare versions** in the library to inspect changes. Select any version to restore it, then save to create another revision.
-4. Choose **Run mock** to test the rendered user prompt offline. The response panel supports copying and formatted JSON when the response is valid JSON.
+4. Choose **Run prompt** with **Mock · local** selected to test the rendered user prompt offline. The response panel supports copying and formatted JSON when the response is valid JSON.
 
 **Storage.** SQLite keeps call metrics in `backend/edgesift.db`. History shows the latest 50 calls. Select **Save inputs & response locally** before a run to keep its inputs, variable values and available output for later. This resets after each run. Loading a run never sends a new request. Existing calls without snapshots show metrics only.
 
@@ -50,7 +52,7 @@ Saved versions and JSON exports include the template text and model settings but
 
 ## Compare models
 
-Fill in a playground prompt and its variables, then choose **Compare models** from the sidebar. A starts with the playground model. B defaults to the local echo. Choose **Run comparison** with both sides on Mock for an offline check. To compare live models, select Google Gemini on both sides and enter different model IDs. Each Gemini side sends the rendered prompts to Google and may incur charges.
+Fill in a playground prompt and its variables, then choose **Compare** in the top navigation. A starts with the playground model. B defaults to the local echo. Choose **Run comparison** with both sides on Mock for an offline check. To compare live models, select Google Gemini on both sides and enter different model IDs. Each Gemini side sends the rendered prompts to Google and may incur charges.
 
 Both calls use the same instructions, user message and output limit. The panel compares exact text and latency for this run. A shorter duration does not imply a better answer. Missing token counts appear as dashes. Each side gets its own history entry. The comparison has its own one-run checkbox for storing both snapshots.
 

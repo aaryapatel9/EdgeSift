@@ -1,81 +1,81 @@
-import { memo } from 'react'
-
-// Perspective projection of a valley. Each row masks the mesh behind it.
-function surface(u: number, v: number) {
-  const scale = 0.22 + v * 0.98
-  const x = 320 + u * scale * 400
-  const ridge = (centre: number, spread: number) => Math.exp(-(((u - centre) / spread) ** 2))
-  const height =
-    122 * ridge(-0.86 + 0.19 * Math.sin(v * 9), 0.34) * Math.exp(-24 * (v - 0.43) ** 2) +
-    102 * ridge(0.87 - 0.26 * Math.sin(v * 5), 0.29) * Math.exp(-26 * (v - 0.52) ** 2) +
-    38 * ridge(0.1 - v, 0.59) * Math.exp(-40 * (v - 0.76) ** 2) +
-    16 * Math.sin(9 * u + v * 12) * Math.cos(v * 8 + u * 4) * Math.min(1, u * u + v * 0.4)
-  return [x, 127 + 142 * v ** 1.7 - height].map((n) => n.toFixed(1)).join(' ')
-}
-
-const mesh = Array.from({ length: 42 }, (_, row) => {
-  const v = row / 41
-  const line = Array.from({ length: 97 }, (_, i) => surface((i - 48) / 32, v))
-  const links = line
-    .map((point, i) => 'M' + point + 'L' + surface((i - 48) / 32, (row + 1) / 41))
-    .join('')
-  return (
-    <g key={row}>
-      <path d={'M' + line.join('L') + 'V320H' + line[0].split(' ')[0] + 'Z'} fill="#19191b" />
-      <path d={'M' + line.join('L')} stroke="url(#ember)" strokeWidth=".95" />
-      <path d={links} stroke="url(#ember)" opacity=".54" strokeWidth=".78" />
-    </g>
-  )
-})
-
-const Horizon = memo(function Horizon() {
-  return (
-    <svg className="horizon" aria-hidden="true" fill="none">
-      <defs>
-        <linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="0" y1="65" x2="0" y2="248">
-          <stop stopColor="#ff8944" />
-          <stop offset=".48" stopColor="#f7692a" />
-          <stop offset="1" stopColor="#643324" />
-        </linearGradient>
-        <linearGradient id="sunset" x2="0" y2="1">
-          <stop stopColor="#ffbd76" />
-          <stop offset=".5" stopColor="#ff742e" />
-          <stop offset="1" stopColor="#e7420c" />
-        </linearGradient>
-        <radialGradient id="glow">
-          <stop stopColor="#f7631a" stopOpacity=".48" />
-          <stop offset="1" stopColor="#f7631a" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="disc">
-          <circle cx="320" cy="113" r="53" />
-        </clipPath>
-      </defs>
-      <svg viewBox="0 0 640 244" preserveAspectRatio="xMidYMax meet">
-        <ellipse cx="320" cy="118" rx="176" ry="114" fill="url(#glow)" />
-        <g clipPath="url(#disc)" fill="url(#sunset)">
-          <circle cx="320" cy="113" r="53" />
-          {Array.from({ length: 10 }, (_, i) => (
-            <path
-              key={i}
-              d={'M264 ' + (87 + i * 7) + 'h112'}
-              stroke="#231b18"
-              strokeWidth={0.6 + i * 0.43}
-            />
-          ))}
-        </g>
-      </svg>
-      <svg viewBox="0 0 640 244" preserveAspectRatio="none">
-        {mesh}
-      </svg>
-    </svg>
-  )
-})
-
 export default function Empty({ running }: { running: boolean }) {
   return (
     <div className={'empty' + (running ? ' processing' : '')} role="status">
-      <Horizon />
-      <strong>{running ? 'Generating response…' : 'Ready to run'}</strong>
+      <svg className="stack" viewBox="0 0 420 210" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="#f9fdff" />
+            <stop offset=".53" stopColor="#ddeaff" stopOpacity=".85" />
+            <stop offset="1" stopColor="#96b8ff" stopOpacity=".9" />
+          </linearGradient>
+          <linearGradient id="core" x1="0" y1="0" x2=".9" y2="1">
+            <stop stopColor="#97e6ff" />
+            <stop offset=".43" stopColor="#5697ff" />
+            <stop offset="1" stopColor="#3734e7" />
+          </linearGradient>
+          <linearGradient id="rim">
+            <stop stopColor="#819fff" />
+            <stop offset=".48" stopColor="#a6e6ff" />
+            <stop offset=".55" stopColor="#688cff" />
+            <stop offset="1" stopColor="#454eff" />
+          </linearGradient>
+          <radialGradient id="halo">
+            <stop stopColor="#4b86ff" stopOpacity=".38" />
+            <stop offset="1" stopColor="#8fbaff" stopOpacity="0" />
+          </radialGradient>
+          <path
+            id="tile"
+            d="M-72 -6 -9 -38 Q0 -42 9 -38 L72 -6 Q83 0 72 6 L9 38 Q0 42 -9 38 L-72 6 Q-83 0 -72 -6Z"
+          />
+          <g id="tray">
+            <use href="#tile" y="6" fill="url(#rim)" stroke="#839dff" />
+            <use href="#tile" y="3" fill="url(#glass)" stroke="#c8dfff" strokeWidth="3" />
+            <use href="#tile" fill="url(#glass)" stroke="#fff" strokeWidth="1.6" />
+          </g>
+          <g id="pin">
+            <circle r="6" fill="#88aaff" fillOpacity=".25" />
+            <circle r="3.2" fill="#5784ff" stroke="white" />
+          </g>
+        </defs>
+        <ellipse cx="210" cy="147" rx="149" ry="61" fill="url(#halo)" />
+        <g stroke="currentColor" opacity=".5" strokeLinejoin="round">
+          <path
+            d="M26 91H77L155 131M94 35L158 68M259 75L315 46H383M268 133L331 165H381M63 166H90L151 135M272 102H353"
+            strokeDasharray="4 4"
+          />
+          <path d="M59 116H87L143 87M289 130H309L346 111H390M210 91L314 144L210 198L106 144Z" />
+        </g>
+        <use href="#pin" x="77" y="91" />
+        <use href="#pin" x="315" y="46" />
+        <use href="#pin" x="90" y="166" />
+        <use href="#pin" x="346" y="111" />
+        <g transform="translate(210 136)">
+          <use href="#tray" />
+          <g className="chip">
+            <use href="#tile" y="-27" fill="#3e41db" stroke="#4c6cf8" strokeWidth="6" />
+            <use href="#tile" y="-33" fill="url(#core)" stroke="#91ceff" strokeWidth="2" />
+            <path d="M-73 -28 -9 5 Q0 9 9 5L73 -28" stroke="#b1faff" strokeWidth="2" />
+          </g>
+          <g className="lid">
+            <use href="#tray" y="-68" />
+            <use
+              href="#tile"
+              transform="translate(0 -68) scale(.87)"
+              stroke="#839cff"
+              strokeOpacity=".45"
+            />
+            <path
+              transform="matrix(.94 .48 -.94 .48 0 -68)"
+              d="M-20 -12 -8 0 -20 12 M-1 12H18"
+              stroke="#365ce7"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+      </svg>
+      <strong>{running ? 'Generating response…' : 'Awaiting response'}</strong>
       <span>{running ? 'Waiting for the model' : 'Run your prompt to see the output here.'}</span>
     </div>
   )
