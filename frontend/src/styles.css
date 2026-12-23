@@ -1,15 +1,26 @@
 :root {
+  --canvas: #0b0d0f;
+  background-color: var(--canvas);
+  overscroll-behavior-y: none;
+  color-scheme: dark;
   font:
     14px/1.5 'Inter Variable',
     sans-serif;
   --mono: 'JetBrains Mono Variable', monospace;
   -webkit-font-smoothing: antialiased;
 }
+:root:has(.shell[data-theme='light']) {
+  --canvas: #edf0ed;
+  color-scheme: light;
+}
+body {
+  background-color: var(--canvas);
+  overscroll-behavior-y: none;
+}
 .shell {
   --ink: #1d2122;
   --muted: #5e6366;
   --line: #d3d7d4;
-  --canvas: #edf0ed;
   --surface: #fff;
   --secondary: #f6f8f6;
   --hover: #e4e8e4;
@@ -29,11 +40,9 @@
   --pad: clamp(16px, 3.6vw, 68px);
 }
 [data-theme='dark'] {
-  color-scheme: dark;
   --ink: #f4f4f2;
   --muted: #abaeb4;
   --line: #333639;
-  --canvas: #0b0d0f;
   --surface: #181a1d;
   --secondary: #141619;
   --hover: #2a2d31;
