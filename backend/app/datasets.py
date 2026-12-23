@@ -122,23 +122,24 @@ class Verdict(BaseModel):
     error: str | None = None
 
 
-@router.post("/run")
-async def evaluate(suite: Suite, request: Request) -> list[Verdict]:
-    # Render system variables once. Case text, including braces, stays literal.
+def case_input(settings: PlaygroundInput, text: str) -> PlaygroundInput:
+    # The playground template is rendered once, and case text always stays literal.
     try:
-        system = suite.settings.render().system_prompt
+        system = settings.render().system_prompt
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    inputs = [
-        suite.settings.model_copy(
-            update={
-                "system_prompt": "{{instructions}}" if system.strip() else "",
-                "user_prompt": "{{input}}",
-                "variables": {"instructions": system, "input": case.text},
-            }
-        )
-        for case in suite.cases
-    ]
+    return settings.model_copy(
+        update={
+            "system_prompt": "{{instructions}}" if system.strip() else "",
+            "user_prompt": "{{input}}",
+            "variables": {"instructions": system, "input": text},
+        }
+    )
+
+
+@router.post("/run")
+async def evaluate(suite: Suite, request: Request) -> list[Verdict]:
+    inputs = [case_input(suite.settings, case.text) for case in suite.cases]
     targets = [prepare(item, request) for item in inputs]
 
     async def attempt(index: int) -> Verdict:
@@ -150,3 +151,84 @@ async def evaluate(suite: Suite, request: Request) -> list[Verdict]:
         return Verdict(status="pass" if passed else "fail", result=result)
 
     return await asyncio.gather(*(attempt(i) for i in range(len(inputs))))
+
+
+class Reduction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    settings: PlaygroundInput
+    case: Case
+    budget: int = Field(default=8, ge=2, le=32, strict=True)
+
+
+class Trial(BaseModel):
+    size: int
+    status: Literal["pass", "fail", "error"]
+
+
+class Report(BaseModel):
+    reason: Literal["not_reproduced", "budget", "finished", "error"]
+    trials: list[Trial]
+    text: str | None = None
+    result: RunResult | None = None
+    error: str | None = None
+
+
+@router.post("/reduce")
+async def reduce_case(job: Reduction, request: Request) -> Report:
+    """Bounded delta debugging. Only observed assertion failures may replace the best input."""
+    if job.settings.provider == "gemini" and job.budget > 8:
+        raise HTTPException(422, "Gemini reductions allow at most 8 evaluations.")
+    best = job.case.text
+    # Batch snapshot consent never carries over to exploratory reductions.
+    base = case_input(job.settings, best).model_copy(update={"keep_history": False})
+    prepare(base, request)
+    report = Report(reason="finished", trials=[])
+    seen = set()
+
+    async def fails(text: str) -> bool:
+        seen.add(text)
+        inputs = base.model_copy(update={"variables": base.variables | {"input": text}})
+        try:
+            result = await execute(inputs, request, *prepare(inputs, request))
+        except HTTPException as exc:
+            report.reason = "error"
+            report.error = exc.detail
+            report.trials.append(Trial(size=len(text), status="error"))
+            return False
+        failed = not job.case.matches(result.content)
+        report.trials.append(Trial(size=len(text), status="fail" if failed else "pass"))
+        if failed:
+            report.text = text
+            report.result = result
+        return failed
+
+    if not await fails(best):
+        if not report.error:
+            report.reason = "not_reproduced"
+        return report
+
+    parts = 2
+    while len(best) > 1:
+        parts = min(parts, len(best))
+        for index in range(parts):
+            if len(report.trials) >= job.budget:
+                report.reason = "budget"
+                return report
+            start = index * len(best) // parts
+            end = (index + 1) * len(best) // parts
+            candidate = best[:start] + best[end:]
+            if not candidate.strip() or candidate in seen:
+                continue
+            if await request.is_disconnected():
+                raise HTTPException(499, "Client disconnected.")
+            if await fails(candidate):
+                best = candidate
+                parts = max(2, parts - 1)
+                break
+            if report.error:
+                return report
+        else:
+            if parts == len(best):
+                break
+            parts = min(len(best), parts * 2)
+    return report
