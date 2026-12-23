@@ -1,0 +1,185 @@
+.dataset[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 96vw);
+  max-height: 92dvh;
+}
+.dataset [hidden] {
+  display: none;
+}
+.ds-bar,
+.ds-foot {
+  padding: 14px 22px;
+}
+.ds-bar,
+.ds-tools,
+.ds-foot label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ds-bar {
+  border-bottom: 1px solid var(--line);
+  gap: 5px;
+}
+.ds-bar h2 {
+  font-size: 18px;
+  margin-right: auto;
+}
+.ds-bar h2 svg {
+  color: var(--accent);
+}
+.ds-body {
+  padding: 20px 22px;
+  overflow: auto;
+  background: var(--canvas);
+}
+.ds-seed,
+.ds-case {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0;
+  min-width: 0;
+}
+.dataset summary {
+  font-weight: 550;
+  cursor: pointer;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dataset pre {
+  margin-top: 10px;
+  max-height: 145px;
+  overflow: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ds-tools {
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.ds-body > .ds-tools,
+.ds-seed .ds-tools {
+  margin-top: 13px;
+}
+.ds-tools button:last-child {
+  margin-left: auto;
+}
+.ds-body > .ds-tools button,
+.ds-generate {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.ds-tools .ds-generate {
+  background: var(--inverse);
+  color: var(--inverted);
+}
+.dataset select,
+.dataset textarea {
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  background: var(--secondary);
+  font-size: 13px;
+}
+.ds-tools select {
+  width: auto;
+  max-width: 100%;
+}
+.dataset p {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.ds-case {
+  display: block;
+  margin-top: 12px;
+  padding-top: 8px;
+}
+.ds-body > .ds-tools button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.ds-case .ds-tools {
+  flex-wrap: nowrap;
+}
+.ds-case input {
+  font-weight: 600;
+  flex: 1;
+}
+.ds-case span,
+.ds-case b {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.ds-case b {
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ds-case b[data-status='pass'] {
+  color: light-dark(#14724e, #65e2ac);
+}
+.ds-fields {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 12px;
+  margin-top: 6px;
+}
+.ds-fields textarea {
+  font-family: var(--mono);
+  resize: vertical;
+}
+.ds-fields select + textarea,
+.ds-case details {
+  margin-top: 9px;
+}
+.ds-foot {
+  border-top: 1px solid var(--line);
+  max-height: 34dvh;
+  overflow: auto;
+}
+.ds-foot label {
+  font-size: 12px;
+  cursor: pointer;
+}
+.ds-foot input {
+  width: 15px;
+  accent-color: var(--accent);
+}
+.ds-foot .ds-tools:not(:first-child) {
+  margin-top: 10px;
+}
+.dataset [role='alert'] {
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .ds-fields {
+    grid-template-columns: 1fr;
+  }
+  .ds-bar,
+  .ds-foot,
+  .ds-body {
+    padding: 12px;
+  }
+  .ds-bar button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .ds-bar h2 {
+    font-size: 16px;
+  }
+  .ds-bar button:not(:last-child) svg {
+    display: none;
+  }
+  .ds-tools .primary {
+    width: 100%;
+  }
+  .ds-seed select,
+  .ds-generate {
+    flex: 1 1 130px;
+  }
+}

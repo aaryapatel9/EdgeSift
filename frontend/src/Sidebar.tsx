@@ -10,6 +10,7 @@ import {
   MessageSquareText,
   Plus,
   SquareTerminal,
+  TableProperties,
   X,
 } from 'lucide-react'
 import type { Revision } from './api'
@@ -42,7 +43,7 @@ type Props = {
   disabled: boolean
   active: string
   revisions: Revision[]
-  open: (tab: 'Library' | 'History' | 'Compare') => void
+  open: (tab: 'Library' | 'History' | 'Compare' | 'Datasets') => void
   close: () => void
   load: (index?: number) => void
   restore: (item: Revision) => void
@@ -82,6 +83,10 @@ export default function Sidebar({
         <button disabled={disabled} onClick={() => open('Compare')}>
           <GitCompareArrows />
           Compare models
+        </button>
+        <button disabled={disabled} onClick={() => open('Datasets')}>
+          <TableProperties />
+          Datasets
         </button>
         <button onClick={() => open('Library')}>
           <LibraryBig />

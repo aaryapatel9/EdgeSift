@@ -48,6 +48,7 @@ import {
 } from './api'
 import Library from './Library'
 import Compare from './Compare'
+import Datasets from './Datasets'
 import './styles.css'
 import './workspace.css'
 
@@ -66,7 +67,7 @@ function Playground() {
     system_prompt: starters[0].system_prompt,
     user_prompt: starters[0].user_prompt,
   })
-  const [tab, setTab] = useState<'History' | 'Library' | 'Compare'>()
+  const [tab, setTab] = useState<'History' | 'Library' | 'Compare' | 'Datasets'>()
   const [collapsed, setCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
   const [running, setRunning] = useState(false)
@@ -281,6 +282,14 @@ function Playground() {
     }
   }
 
+  async function refreshHistory() {
+    try {
+      setRuns(await api<Run[]>('playground/history'))
+    } catch {
+      setError('Unable to refresh run history.')
+    }
+  }
+
   function download() {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
@@ -351,16 +360,20 @@ function Playground() {
           template={template}
           values={current}
           close={() => setTab(undefined)}
-          refresh={async () => {
-            try {
-              setRuns(await api<Run[]>('playground/history'))
-            } catch {
-              setError('Unable to refresh run history.')
-            }
-          }}
+          refresh={refreshHistory}
         />
       )}
-      {tab && tab !== 'Compare' && (
+      {config && (
+        <Datasets
+          open={tab === 'Datasets'}
+          config={config}
+          template={template}
+          values={current}
+          close={() => setTab(undefined)}
+          refresh={refreshHistory}
+        />
+      )}
+      {(tab === 'History' || tab === 'Library') && (
         <Library
           tab={tab}
           revisions={versions}

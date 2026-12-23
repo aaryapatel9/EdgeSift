@@ -65,10 +65,30 @@ Send a baseline playground request and a second provider and model to `POST /api
 
 Local validation runs before either call. Results are always ordered A then B. If a provider fails during execution, its entry contains an `error` field and the other result remains available.
 
+## Datasets and automated checks
+
+1. Start with **Code review** and the local Mock provider. Open **Datasets** and choose **Generate cases**. Local variations change spacing, casing, line breaks, repetition and punctuation. Alternatively, **Gemini edge cases** sends the rendered user message to the configured Gemini model to draft alternatives. Generation and running the tests are separate actions.
+2. Review the cases. Each replaces the entire user message, keeping the playground system instructions, model and output limit. Braces in case text are literal. Generated cases start with **Not blank**, which only checks for a response. Choose a stronger assertion to test behaviour.
+3. Try **Valid JSON** on the first code review case. Select **Run dataset**. The mock echoes plain text, so the first case fails. Choose **Failures & errors only** to inspect it. Provider errors are counted separately. The filter changes the view only. Running always evaluates the whole dataset.
+4. **Export** saves case names, literal inputs and checks as JSON. This can include rendered variable values. Drafts stay in the tab until you reload. Use **Import** to restore a file. History records metrics per request, with optional one-run input and response snapshots.
+
+Each batch accepts 1–12 cases. With Gemini selected in the playground, each case sends a request to Google and may incur charges. Local generation works independently of that selection.
+
+Example import file
+
+```json
+[
+  {"name":"Sentiment","text":"I love it!","check":"contains","expected":"positive"},
+  {"name":"Structured output","text":"The package arrived late.","check":"json"}
+]
+```
+
+Use `POST /api/v1/datasets/generate` with a playground request, selecting `mock` for local variations or `gemini` for generated cases. Send the array as `cases` alongside a playground request named `settings` to `POST /api/v1/datasets/run`. Checks are `nonempty`, `json`, `equals`, `contains` and `excludes`. The last three require case-sensitive `expected` text.
+
 ## Development checks
 
 Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` inside `backend/`. Run `npm run build` inside `frontend/` to type-check and bundle the client.
 
 ## Roadmap
 
-Planned features include dataset generation, failure reduction, prompt optimisation and cost analytics.
+Planned features include failure reduction, prompt optimisation and cost analytics.
