@@ -9,6 +9,7 @@ export function Signal({ running }: { running: boolean }) {
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   const phase = useRef(0)
+  const tilt = useRef({ x: 0, y: 0 })
   useEffect(() => {
     const element = canvas.current!
     const ctx = element.getContext('2d')
@@ -19,12 +20,20 @@ export function Signal({ running }: { running: boolean }) {
     ink.addColorStop(1, '#98ff31')
     let frame = 0,
       last = 0
+    let yaw = 0,
+      pitch = 0
     function paint(t: number) {
       if (!paused) frame = requestAnimationFrame(paint)
       if (last && t - last < 40) return
       phase.current += Math.min(65, t - last) * (running ? 0.002 : 0.00032)
       last = t
       const angle = phase.current
+      yaw += (tilt.current.x - yaw) * 0.15
+      pitch += (tilt.current.y - pitch) * 0.15
+      const cos = Math.cos(0.495 + yaw),
+        sin = Math.sin(0.495 + yaw)
+      const vertical = Math.cos(0.558 + pitch),
+        depth = Math.sin(0.558 + pitch)
       ctx!.clearRect(0, 0, 360, 360)
       ctx!.strokeStyle = ink
       ctx!.lineWidth = 1.35
@@ -40,8 +49,8 @@ export function Signal({ running }: { running: boolean }) {
           const x = r * Math.cos(u),
             z = r * Math.sin(u)
           const y = 127 * h + 28 * Math.sin(2 * u + v * 4 - angle) * s
-          const py = y * 0.85 + z * 0.53
-          ctx!.lineTo(180 + x * 0.88 - py * 0.475, 180 + x * 0.475 + py * 0.88)
+          const py = y * vertical + z * depth
+          ctx!.lineTo(180 + x * cos - py * sin, 180 + x * sin + py * cos)
         }
         ctx!.stroke()
       }
@@ -50,7 +59,20 @@ export function Signal({ running }: { running: boolean }) {
     return () => cancelAnimationFrame(frame)
   }, [paused, running])
   return (
-    <div className="signal">
+    <div
+      className="signal"
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || paused) return
+        const r = e.currentTarget.getBoundingClientRect()
+        tilt.current = {
+          x: ((e.clientX - r.left) / r.width - 0.5) * 0.9,
+          y: ((e.clientY - r.top) / r.height - 0.5) * 0.8,
+        }
+      }}
+      onPointerLeave={() => {
+        tilt.current = { x: 0, y: 0 }
+      }}
+    >
       <canvas width="360" height="360" ref={canvas} aria-hidden="true" />
       <button
         type="button"

@@ -1,0 +1,168 @@
+/* Native cursors keep the hotspot aligned even while the model is rendering. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .shell,
+  dialog {
+    cursor:
+      url('/cursor.svg') 2 2,
+      auto;
+  }
+  .shell
+    :is(
+      button:enabled,
+      a,
+      summary,
+      select:enabled,
+      input[type='checkbox']:enabled,
+      .keep,
+      .ds-foot label
+    ) {
+    cursor:
+      url('/pointer.svg') 11 2,
+      pointer;
+  }
+  .shell :is(textarea, input:not([type='checkbox']), pre, code) {
+    cursor: text;
+  }
+  .shell :is(input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+  .panels :is(section, fieldset) {
+    position: relative;
+  }
+  .panels :is(section, fieldset)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    background: radial-gradient(
+      220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      color-mix(in srgb, var(--tone) 10%, transparent),
+      transparent
+    );
+  }
+  .panels :is(section, fieldset):hover::after {
+    opacity: 1;
+  }
+  .panels :is(section, fieldset):hover,
+  .panels :is(section, fieldset):focus-within {
+    border-color: color-mix(in srgb, var(--tone) 63%, var(--line));
+    box-shadow:
+      0 0 26px color-mix(in srgb, var(--tone) 9%, transparent),
+      var(--shadow);
+  }
+  nav button:hover,
+  nav button:focus-visible {
+    color: #c0ff58;
+  }
+  nav button::after {
+    content: '';
+    position: absolute;
+    inset: auto 6px -1px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+  }
+  nav button:is(:hover, :focus-visible)::after {
+    transform: scaleX(1);
+  }
+  .shell .primary:hover {
+    box-shadow:
+      0 0 20px #adff484a,
+      inset 0 1px #fff7;
+  }
+  .actions :is(.export, .save):hover,
+  .browse:hover,
+  .trace > button:hover,
+  .choices button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .panel-head button:hover {
+    color: var(--tone);
+  }
+  .trace-bars button:hover i {
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .trace-bars button[data-status='error']:hover i {
+    box-shadow: 0 0 8px var(--orange);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .panels :is(section, fieldset),
+  .trace-bars i,
+  .primary {
+    transition:
+      box-shadow 0.22s,
+      border-color 0.22s,
+      background-color 0.22s;
+  }
+  .panels :is(section, fieldset)::after {
+    transition: opacity 0.22s;
+  }
+  nav button::after,
+  .utilities svg,
+  .actions button,
+  .actions svg,
+  .panel-head svg,
+  .choices button svg,
+  .trace-bars i,
+  .trace > button svg,
+  .brand img {
+    transition:
+      transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1),
+      color 0.18s,
+      box-shadow 0.18s,
+      background-color 0.18s,
+      border-color 0.18s;
+  }
+  .actions button:hover:not(:active) {
+    transform: translateY(-2px);
+  }
+  .actions .primary:hover svg,
+  .choices button:hover svg {
+    transform: translateX(2px);
+  }
+  .actions .export:hover svg {
+    transform: translateY(2px);
+  }
+  .panel-head button:hover svg {
+    transform: scale(1.13);
+  }
+  .utilities button:hover svg {
+    transform: rotate(25deg);
+  }
+  .utilities .new:hover svg {
+    transform: rotate(90deg);
+  }
+  .brand:hover img {
+    transform: skewX(-12deg) scale(1.07);
+  }
+  .trace-bars button:hover i {
+    transform: scaleX(1.25);
+  }
+  .trace > button:hover svg {
+    transform: translate(2px, -2px);
+  }
+  .empty:not(.transmitting):hover path {
+    animation: wave 0.8s ease-in-out alternate infinite;
+    transform-origin: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open],
+  .choices {
+    animation: reveal 0.16s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

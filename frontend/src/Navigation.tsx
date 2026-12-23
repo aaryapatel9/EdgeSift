@@ -3,7 +3,6 @@ import {
   FolderOpen,
   Moon,
   Sun,
-  BookOpen,
   CodeXml,
   FileText,
   GitCompareArrows,
@@ -47,14 +46,12 @@ const links = [
   ['History', History],
 ] as const
 export function Navigation({
-  online,
   disabled,
   open,
   dark,
   toggle,
   create,
 }: {
-  online: boolean
   disabled: boolean
   open: (tab: Tool) => void
   dark: boolean
@@ -86,24 +83,6 @@ export function Navigation({
           ))}
         </nav>
         <div className="utilities">
-          <span
-            className="connection"
-            role="status"
-            aria-label={online ? 'API connected' : 'API offline'}
-            title={online ? 'API connected' : 'API offline'}
-          >
-            <i className={online ? 'online' : ''} />
-            <span>{online ? 'API connected' : 'Offline'}</span>
-          </span>
-          <a
-            href="http://127.0.0.1:8000/docs"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="API docs"
-            title="API docs"
-          >
-            <BookOpen />
-          </a>
           <button aria-label={theme} title={theme} onClick={toggle}>
             {dark ? <Sun /> : <Moon />}
           </button>

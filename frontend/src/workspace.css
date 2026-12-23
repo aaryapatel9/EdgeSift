@@ -83,9 +83,6 @@ dialog::backdrop {
 }
 
 @media (max-width: 1240px) {
-  .connection span {
-    display: none;
-  }
   .mast {
     gap: 18px;
   }
@@ -106,9 +103,6 @@ dialog::backdrop {
     grid-column: 1/-1;
     height: 46px;
     justify-content: space-between;
-  }
-  .connection span {
-    display: flex;
   }
 
   kbd {
@@ -148,8 +142,7 @@ dialog::backdrop {
     padding-inline: 10px;
     height: 37px;
   }
-  nav svg.lucide,
-  .connection span {
+  nav svg.lucide {
     display: none;
   }
   nav button,
@@ -169,8 +162,7 @@ dialog::backdrop {
     font-size: 12px;
     padding: 7px;
   }
-  .utilities button,
-  .utilities a {
+  .utilities button {
     padding: 6px;
   }
   .title-row {

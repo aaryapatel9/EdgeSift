@@ -47,6 +47,7 @@ import Compare from './Compare'
 import Datasets from './Datasets'
 import './styles.css'
 import './workspace.css'
+import './interactions.css'
 
 const blank: Template = {
   provider: 'mock',
@@ -337,7 +338,6 @@ function Playground() {
   return (
     <div data-theme={dark ? 'dark' : 'light'} data-focus={focus ?? ''} className="shell">
       <Navigation
-        online={!!config}
         disabled={busy || !config}
         dark={dark}
         toggle={() => setDark(!dark)}
@@ -455,7 +455,18 @@ function Playground() {
                 </button>
               </div>
             )}
-            <div className="panels" data-running={running}>
+            <div
+              className="panels"
+              data-running={running}
+              onPointerMove={(event) => {
+                if (event.pointerType !== 'mouse') return
+                const panel = (event.target as Element).closest<HTMLElement>('section,fieldset')
+                if (!panel) return
+                const rect = panel.getBoundingClientRect()
+                panel.style.setProperty('--spot-x', event.clientX - rect.left + 'px')
+                panel.style.setProperty('--spot-y', event.clientY - rect.top + 'px')
+              }}
+            >
               <section className="editor">
                 <div className="panel-head">
                   <h2>

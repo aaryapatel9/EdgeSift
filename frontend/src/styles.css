@@ -146,8 +146,7 @@ header {
 .mast,
 nav,
 .utilities,
-.brand,
-.connection {
+.brand {
   display: flex;
   align-items: center;
 }
@@ -205,8 +204,7 @@ nav [aria-current]:after {
   margin-left: auto;
   gap: 3px;
 }
-.utilities button,
-.utilities a {
+.utilities button {
   padding: 8px;
 }
 .utilities .new {
@@ -219,22 +217,6 @@ nav [aria-current]:after {
 }
 .utilities .new:hover {
   background: #ffffff22;
-}
-.connection {
-  font-size: 12px;
-  gap: 9px;
-  margin-right: 14px;
-  white-space: nowrap;
-}
-.connection i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ee846b;
-}
-.connection .online {
-  background: #baff59;
-  box-shadow: 0 0 0 4px #baff5918;
 }
 .picker {
   position: relative;
