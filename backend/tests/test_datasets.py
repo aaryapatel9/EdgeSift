@@ -104,6 +104,18 @@ def test_passing_original_stops(client):
     assert len(history(client)) == 1
 
 
+@pytest.mark.parametrize(
+    ("text", "trigger"),
+    [("Please remove the word purple from this example.", "purple"), ("keep x ", "x ")],
+)
+def test_edge_whitespace(client, text, trigger):
+    case = FAILURE | {"text": text, "expected": trigger}
+    report = client.post(REDUCE, json={"settings": SEED, "case": case, "budget": 24}).json()
+    assert report["text"] == trigger
+    assert report["reason"] == "finished"
+    assert len(report["trials"]) <= 24
+
+
 def test_budget_includes_original(client):
     case = FAILURE | {"text": "ABCD🐍"}
     report = client.post(REDUCE, json={"settings": SEED, "case": case, "budget": 2}).json()

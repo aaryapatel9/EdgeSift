@@ -173,6 +173,17 @@ class Report(BaseModel):
     error: str | None = None
 
 
+def candidates(text: str, parts: int):
+    # Test whitespace removal like any other edit. It may be the failure trigger.
+    yield text.strip()
+    # Prefer removing surrounding context before breaking up the middle.
+    width = len(text)
+    yield text[width // parts :]
+    yield text[: (parts - 1) * width // parts]
+    for index in range(1, parts - 1):
+        yield text[: index * width // parts] + text[(index + 1) * width // parts :]
+
+
 @router.post("/reduce")
 async def reduce_case(job: Reduction, request: Request) -> Report:
     """Bounded delta debugging. Only observed assertion failures may replace the best input."""
@@ -210,15 +221,12 @@ async def reduce_case(job: Reduction, request: Request) -> Report:
     parts = 2
     while len(best) > 1:
         parts = min(parts, len(best))
-        for index in range(parts):
+        for candidate in candidates(best, parts):
+            if not candidate.strip() or candidate in seen:
+                continue
             if len(report.trials) >= job.budget:
                 report.reason = "budget"
                 return report
-            start = index * len(best) // parts
-            end = (index + 1) * len(best) // parts
-            candidate = best[:start] + best[end:]
-            if not candidate.strip() or candidate in seen:
-                continue
             if await request.is_disconnected():
                 raise HTTPException(499, "Client disconnected.")
             if await fails(candidate):
