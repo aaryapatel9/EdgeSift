@@ -1,7 +1,6 @@
 /* Native cursors keep the hotspot aligned even while the model is rendering. */
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  .shell,
-  dialog {
+  .shell {
     cursor:
       url('/cursor.svg') 2 2,
       auto;
@@ -52,11 +51,11 @@
       0 0 26px color-mix(in srgb, var(--tone) 9%, transparent),
       var(--shadow);
   }
-  nav button:hover,
-  nav button:focus-visible {
+  nav a:not([aria-current]):hover,
+  nav a:not([aria-current]):focus-visible {
     color: #c0ff58;
   }
-  nav button::after {
+  nav a:not([aria-current])::after {
     content: '';
     position: absolute;
     inset: auto 6px -1px;
@@ -64,7 +63,7 @@
     background: currentColor;
     transform: scaleX(0);
   }
-  nav button:is(:hover, :focus-visible)::after {
+  nav a:not([aria-current]):is(:hover, :focus-visible)::after {
     transform: scaleX(1);
   }
   .shell .primary:hover {
@@ -101,7 +100,7 @@
   .panels :is(section, fieldset)::after {
     transition: opacity 0.22s;
   }
-  nav button::after,
+  nav a:not([aria-current])::after,
   .utilities svg,
   .actions button,
   .actions svg,
@@ -151,7 +150,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  dialog[open],
+  .page:not([hidden]),
   .choices {
     animation: reveal 0.16s ease-out;
   }

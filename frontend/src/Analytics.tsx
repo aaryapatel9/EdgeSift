@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChartColumn, RefreshCw, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChartColumn, RefreshCw } from 'lucide-react'
 import { api } from './api'
 import './analytics.css'
 
@@ -228,16 +228,12 @@ function Overview({ data }: { data: Report }) {
     </>
   )
 }
-export default function Analytics({ close }: { close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
+export default function Analytics() {
   const [days, setDays] = useState(7)
   const [provider, setProvider] = useState('all')
   const [refresh, setRefresh] = useState(0)
   const [data, setData] = useState<Report>()
   const [error, setError] = useState('')
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
   useEffect(() => {
     let current = true
     setData(undefined)
@@ -254,7 +250,7 @@ export default function Analytics({ close }: { close: () => void }) {
     }
   }, [days, provider, refresh])
   return (
-    <dialog className="analytics" aria-labelledby="analytics-title" ref={ref} onClose={close}>
+    <main className="analytics page" aria-labelledby="analytics-title">
       <div className="stats-line stats-head">
         <h2 id="analytics-title">
           <ChartColumn />
@@ -266,9 +262,6 @@ export default function Analytics({ close }: { close: () => void }) {
           onClick={() => setRefresh((n) => n + 1)}
         >
           <RefreshCw />
-        </button>
-        <button aria-label="Close analytics" onClick={() => ref.current?.close()}>
-          <X />
         </button>
       </div>
       <div className="stats-body">
@@ -305,6 +298,6 @@ export default function Analytics({ close }: { close: () => void }) {
           <Overview key={days + provider} data={data} />
         )}
       </div>
-    </dialog>
+    </main>
   )
 }

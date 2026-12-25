@@ -9,7 +9,6 @@ import {
   TableProperties,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react'
 import {
   api,
@@ -43,7 +42,6 @@ type Props = {
   config: Config
   template: Template
   values: Values
-  close: () => void
   refresh: () => Promise<void>
 }
 const needsValue = (check: Row['check']) => check !== 'nonempty' && check !== 'json'
@@ -227,10 +225,8 @@ export default function Datasets({
   config,
   template,
   values,
-  close,
   refresh,
 }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [results, setResults] = useState<Verdict[]>([])
@@ -257,11 +253,11 @@ export default function Datasets({
   const errors = results.filter((r) => r.status === 'error').length
   const invalid = rows.findIndex((r) => !valid(r))
   useEffect(() => {
-    if (open) dialog.current?.showModal()
+    if (!open) {
+      setKeep(false)
+      setAi(false)
+    }
   }, [open])
-  useEffect(() => {
-    if (open && optimizing) dialog.current?.querySelector('.optimizer')?.scrollTo(0, 0)
-  }, [open, optimizing])
   useEffect(() => {
     setResults([])
     setFilter(false)
@@ -342,19 +338,7 @@ export default function Datasets({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   return (
-    <dialog
-      className="dataset"
-      ref={dialog}
-      aria-labelledby="dataset-title"
-      onCancel={(e) => {
-        if (busy) e.preventDefault()
-      }}
-      onClose={() => {
-        setKeep(false)
-        setAi(false)
-        close()
-      }}
-    >
+    <main className="dataset page" hidden={!open} aria-labelledby="dataset-title">
       <div className="ds-bar">
         <h2 id="dataset-title">
           {optimizing ? (
@@ -399,13 +383,6 @@ export default function Datasets({
             </button>
           </>
         )}
-        <button
-          disabled={!!busy}
-          aria-label={optimizing ? 'Close optimizer' : 'Close datasets'}
-          onClick={() => dialog.current?.close()}
-        >
-          <X />
-        </button>
       </div>
       <div className="opt-wrap" hidden={!optimizing}>
         <Optimizer
@@ -423,10 +400,7 @@ export default function Datasets({
           }
           refresh={refresh}
           editCases={switchMode}
-          apply={(text) => {
-            apply(text)
-            dialog.current?.close()
-          }}
+          apply={apply}
         />
       </div>
       <div className="ds-body" hidden={optimizing}>
@@ -620,6 +594,6 @@ export default function Datasets({
           </button>
         </div>
       </div>
-    </dialog>
+    </main>
   )
 }

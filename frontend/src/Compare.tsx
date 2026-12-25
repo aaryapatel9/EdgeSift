@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { GitCompareArrows, Play, X } from 'lucide-react'
+import { useState } from 'react'
+import { GitCompareArrows, Play } from 'lucide-react'
 import {
   api,
   render,
@@ -17,7 +17,6 @@ type Props = {
   config: Config
   template: Template
   values: Values
-  close: () => void
   refresh: () => Promise<void>
 }
 
@@ -33,11 +32,7 @@ function summary(results: Outcome[]) {
   return (a.content === b.content ? 'Identical outputs' : 'Different outputs') + ' · ' + timing
 }
 
-export default function Compare({ template, values, config, close, refresh }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    dialog.current?.showModal()
-  }, [])
+export default function Compare({ template, values, config, refresh }: Props) {
   const [targets, setTargets] = useState<Target[]>([
     { provider: template.provider, model: template.model },
     { provider: 'mock', model: 'echo' },
@@ -85,28 +80,13 @@ export default function Compare({ template, values, config, close, refresh }: Pr
     }
   }
   return (
-    <dialog
-      className="duel"
-      ref={dialog}
-      aria-labelledby="compare-title"
-      onCancel={(e) => {
-        if (busy) e.preventDefault()
-      }}
-      onClose={close}
-    >
-      <div className="dialog-body">
-        <div className="dialog-head">
+    <main className="duel page" aria-labelledby="compare-title">
+      <div className="page-body">
+        <div className="page-head">
           <h2 id="compare-title">
             <GitCompareArrows />
             Compare models
           </h2>
-          <button
-            aria-label="Close comparison"
-            disabled={busy}
-            onClick={() => dialog.current?.close()}
-          >
-            <X />
-          </button>
         </div>
         <details open={!results}>
           <summary>Shared prompt · {template.max_tokens || '—'} max tokens</summary>
@@ -204,6 +184,6 @@ export default function Compare({ template, values, config, close, refresh }: Pr
           </div>
         </form>
       </div>
-    </dialog>
+    </main>
   )
 }

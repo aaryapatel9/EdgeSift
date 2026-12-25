@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
-import { Navigation, PromptPicker, starters, type Tool } from './Navigation'
+import { Navigation, PromptPicker, starters, currentTool, pathFor, type Tool } from './Navigation'
 import Empty from './Empty'
 import { Signal, Trace } from './Signal'
 import {
@@ -66,7 +66,25 @@ function Playground() {
     system_prompt: starters[0].system_prompt,
     user_prompt: starters[0].user_prompt,
   })
-  const [tab, setTab] = useState<Tool | 'Optimize'>()
+  const [tab, setPage] = useState<Tool | undefined>(currentTool)
+  function navigate(tool?: Tool) {
+    const path = pathFor(tool)
+    if (location.pathname !== path) window.history.pushState(null, '', path)
+    setPage(tool)
+  }
+  useEffect(() => {
+    const back = () => setPage(currentTool())
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+  useEffect(() => {
+    document.title = (tab ?? 'Playground') + ' · EdgeSift'
+    setMenu(false)
+    window.scrollTo(0, 0)
+    document
+      .querySelector('nav [aria-current]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab])
   const [menu, setMenu] = useState(false)
   const [running, setRunning] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -192,7 +210,7 @@ function Playground() {
 
   function load(item?: Revision | Run, starter?: number) {
     if (dirty && !window.confirm('Replace your unsaved template changes?')) return
-    setTab(undefined)
+    navigate(undefined)
     setFocus(null)
     setAdding(false)
     setVariable('')
@@ -343,25 +361,32 @@ function Playground() {
         disabled={busy || !config}
         dark={dark}
         toggle={() => setDark(!dark)}
-        open={setTab}
+        active={tab === 'Optimize' ? 'Datasets' : tab}
+        open={navigate}
         create={() => load()}
       />
-      {tab === 'Analytics' && <Analytics close={() => setTab(undefined)} />}
-      {tab === 'Compare' && config && (
-        <Compare
-          config={config}
-          template={template}
-          values={current}
-          close={() => setTab(undefined)}
-          refresh={refreshHistory}
-        />
+      {tab === 'Analytics' && <Analytics />}
+      {tab && tab !== 'Analytics' && !config && (
+        <main role="status">{error || 'Loading workspace…'}</main>
+      )}
+      {config && (
+        <div hidden={tab !== 'Compare'}>
+          <Compare
+            key={JSON.stringify([template, current])}
+            config={config}
+            template={template}
+            values={current}
+            refresh={refreshHistory}
+          />
+        </div>
       )}
       {config && (
         <Datasets
           open={tab === 'Datasets' || tab === 'Optimize'}
           optimizing={tab === 'Optimize'}
-          switchMode={() => setTab(tab === 'Optimize' ? 'Datasets' : 'Optimize')}
+          switchMode={() => navigate(tab === 'Optimize' ? 'Datasets' : 'Optimize')}
           apply={(instructions) => {
+            navigate()
             edit({ system_prompt: instructions })
             setResult(undefined)
             setSelected(undefined)
@@ -374,22 +399,21 @@ function Playground() {
           config={config}
           template={template}
           values={current}
-          close={() => setTab(undefined)}
           refresh={refreshHistory}
         />
       )}
-      {(tab === 'History' || tab === 'Library') && (
+      {config && (tab === 'History' || tab === 'Library') && (
         <Library
+          key={tab}
           tab={tab}
           revisions={versions}
           runs={runs}
           selected={selected}
           onLoad={load}
-          close={() => setTab(undefined)}
           busy={busy || !config}
         />
       )}
-      <div className="canvas">
+      <div className="canvas" hidden={!!tab}>
         <main>
           <div className="title-row">
             <PromptPicker
@@ -428,7 +452,7 @@ function Playground() {
                 title="Optimize instructions"
                 aria-label="Optimize instructions"
                 disabled={busy || !config}
-                onClick={() => setTab('Optimize')}
+                onClick={() => navigate('Optimize')}
               >
                 <WandSparkles />
                 <span>Optimize</span>
@@ -773,7 +797,7 @@ function Playground() {
               </small>
             </div>
           </form>
-          <Trace runs={runs} running={running} open={() => setTab('History')} />
+          <Trace runs={runs} running={running} open={() => navigate('History')} />
         </main>
       </div>
     </div>

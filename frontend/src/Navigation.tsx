@@ -39,7 +39,14 @@ export const starters = [
   },
 ]
 
-export type Tool = 'Library' | 'History' | 'Compare' | 'Datasets' | 'Analytics'
+export type Tool = 'Library' | 'History' | 'Compare' | 'Datasets' | 'Analytics' | 'Optimize'
+export function pathFor(tool?: Tool) {
+  return tool ? '/' + tool.toLowerCase() : '/'
+}
+export function currentTool() {
+  const path = window.location.pathname.replace(/\/$/, '')
+  return path === '/optimize' ? 'Optimize' : links.find(([key]) => pathFor(key) === path)?.[0]
+}
 const links = [
   ['Compare', GitCompareArrows],
   ['Datasets', TableProperties],
@@ -50,12 +57,14 @@ const links = [
 export function Navigation({
   disabled,
   open,
+  active,
   dark,
   toggle,
   create,
 }: {
   disabled: boolean
-  open: (tab: Tool) => void
+  active?: Tool
+  open: (tab?: Tool) => void
   dark: boolean
   toggle: () => void
   create: () => void
@@ -69,20 +78,24 @@ export function Navigation({
           EdgeSift
         </div>
         <nav aria-label="Workspace">
-          <a aria-current="page" href="#playground">
-            <SquareTerminal />
-            Playground
-          </a>
-          {links.map(([key, Icon]) => (
-            <button
-              key={key}
-              disabled={disabled && (key === 'Compare' || key === 'Datasets')}
-              onClick={() => open(key)}
-            >
-              <Icon />
-              {key}
-            </button>
-          ))}
+          {([['Playground', SquareTerminal], ...links] as const).map(([key, Icon]) => {
+            const tool = key === 'Playground' ? undefined : key
+            return (
+              <a
+                key={key}
+                href={pathFor(tool)}
+                aria-current={tool === active ? 'page' : undefined}
+                onClick={(e) => {
+                  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return
+                  e.preventDefault()
+                  open(tool)
+                }}
+              >
+                <Icon />
+                {key}
+              </a>
+            )
+          })}
         </nav>
         <div className="utilities">
           <button aria-label={theme} title={theme} onClick={toggle}>

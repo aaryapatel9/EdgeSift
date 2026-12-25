@@ -1,7 +1,4 @@
-.duel {
-  width: min(960px, 95vw);
-}
-.duel .dialog-head,
+.duel .page-head,
 .compare-foot,
 .target-settings,
 .reading,
@@ -124,8 +121,5 @@
   }
   .compare-foot .primary {
     width: 100%;
-  }
-  .duel .dialog-body {
-    max-height: 88dvh;
   }
 }

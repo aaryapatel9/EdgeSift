@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { GitCompare, RotateCcw, Search, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { GitCompare, RotateCcw, Search } from 'lucide-react'
 import { api, type Revision, type Run } from './api'
 
 type Props = {
@@ -7,7 +7,6 @@ type Props = {
   runs: Run[]
   onLoad: (item: Revision | Run) => void
   tab: 'Library' | 'History'
-  close: () => void
   busy: boolean
   selected?: number
 }
@@ -80,12 +79,8 @@ function Comparison({ items }: { items: Revision[] }) {
   )
 }
 
-export default function Library({ revisions, runs, onLoad, tab, close, busy, selected }: Props) {
+export default function Library({ revisions, runs, onLoad, tab, busy, selected }: Props) {
   const history = tab === 'History'
-  const modal = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    modal.current?.showModal()
-  }, [])
   const [query, setQuery] = useState('')
   const matches = (text: string) => text.toLowerCase().includes(query.trim().toLowerCase())
   const filtered = runs.filter((r) =>
@@ -94,20 +89,10 @@ export default function Library({ revisions, runs, onLoad, tab, close, busy, sel
   const [compare, setCompare] = useState('')
   const names = [...new Set(revisions.map((item) => item.name))]
   return (
-    <dialog
-      ref={modal}
-      onCancel={close}
-      aria-label={tab}
-      onClick={(e) => {
-        if (e.target === modal.current) close()
-      }}
-    >
-      <div className="dialog-body">
-        <div className="dialog-head">
+    <main className="archive page" aria-label={tab}>
+      <div className="page-body">
+        <div className="page-head">
           <h2>{history ? 'Run history' : 'Prompt library'}</h2>
-          <button onClick={close} aria-label="Close">
-            <X />
-          </button>
         </div>
         <label className="search">
           <Search />
@@ -184,6 +169,6 @@ export default function Library({ revisions, runs, onLoad, tab, close, busy, sel
           </>
         )}
       </div>
-    </dialog>
+    </main>
   )
 }
