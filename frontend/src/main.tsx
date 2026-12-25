@@ -44,6 +44,7 @@ import {
   type Values,
 } from './api'
 import Library from './Library'
+import Analytics from './Analytics'
 import Compare from './Compare'
 import Datasets from './Datasets'
 import './styles.css'
@@ -345,6 +346,7 @@ function Playground() {
         open={setTab}
         create={() => load()}
       />
+      {tab === 'Analytics' && <Analytics close={() => setTab(undefined)} />}
       {tab === 'Compare' && config && (
         <Compare
           config={config}

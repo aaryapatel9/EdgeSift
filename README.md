@@ -109,10 +109,16 @@ Choosing **Gemini** for drafting sends the system template, goal and counts of f
 
 **Apply draft** changes the system instructions in the editor. Use **Save version** to persist the change. Optimiser calls record metrics only. The API routes are `POST /api/v1/optimize/suggest` and `POST /api/v1/optimize/compare`.
 
+## Explore usage and performance
+
+Open **Analytics** and select a provider and the last 7, 14 or 30 UTC calendar days (including today). Switch the daily chart between calls, reported tokens, estimated cost and P95 latency. Hover over or focus a bar to inspect a day. The table breaks down results by model. Refresh to include new runs.
+
+Each provider operation counts once, including any internal retry. Success means the provider responded successfully, regardless of dataset assertions. Median and P95 latency include only successful calls. `GET /api/v1/analytics?days=7&provider=all` aggregates local history across workflows without returning prompts or responses. It accepts 1–90 days and providers `all`, `mock` and `gemini`.
+
+Cost estimates use [Google's standard Gemini 3.1 Flash-Lite text rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) by default. Per million tokens, input costs $0.25, cached input $0.025 and output including thinking $1.50. Older records only have input and visible output counts. Mock is free. Estimates omit failed calls and flag successful Gemini calls with missing prices or incomplete usage. Actual charges can differ due to free allowances, discounts and retries.
+
+To change rates, set `GEMINI_RATES` in `backend/.env` using the JSON example in `backend/.env.example` and restart the API. This replaces the entire rate table and applies to historical estimates too.
+
 ## Development checks
 
 Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` inside `backend/`. Run `npm run build` inside `frontend/` to type-check and bundle the client.
-
-## Roadmap
-
-Cost analytics is next on the roadmap.

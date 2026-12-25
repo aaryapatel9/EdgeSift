@@ -1,4 +1,5 @@
 import {
+  ChartColumn,
   ChevronDown,
   FolderOpen,
   Moon,
@@ -38,12 +39,13 @@ export const starters = [
   },
 ]
 
-export type Tool = 'Library' | 'History' | 'Compare' | 'Datasets'
+export type Tool = 'Library' | 'History' | 'Compare' | 'Datasets' | 'Analytics'
 const links = [
   ['Compare', GitCompareArrows],
   ['Datasets', TableProperties],
   ['Library', LibraryBig],
   ['History', History],
+  ['Analytics', ChartColumn],
 ] as const
 export function Navigation({
   disabled,
