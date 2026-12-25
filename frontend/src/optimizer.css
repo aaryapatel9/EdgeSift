@@ -1,0 +1,144 @@
+.actions .opt-launch {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.actions .opt-launch:hover {
+  border-color: var(--accent);
+}
+.opt-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.optimizer .strategy,
+.revision-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.optimizer .strategy {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+}
+.optimizer label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.optimizer :is(select, textarea) {
+  margin-top: 7px;
+}
+.optimizer .ds-generate {
+  background: var(--inverse);
+  color: var(--inverted);
+}
+.revision-grid {
+  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.revision-grid textarea {
+  resize: vertical;
+  min-height: 145px;
+  background: var(--surface);
+  padding: 13px;
+  font: 13px/1.65 var(--mono);
+}
+.revision-grid textarea:read-only {
+  background: var(--secondary);
+  color: var(--muted);
+}
+.optimizer .rationale {
+  border-left: 2px solid var(--accent);
+  padding: 4px 10px;
+}
+.experiment {
+  margin-top: 16px;
+}
+.optimizer .experiment > .ds-tools {
+  margin-top: 0;
+}
+.optimizer .scores {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.score-head,
+.apply-row,
+.score-head strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.score-head {
+  padding: 12px 0;
+}
+.score-head strong {
+  margin-right: auto;
+  color: var(--ink);
+}
+.scores details {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.scores summary span {
+  float: right;
+}
+.scores [data-change] {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.scores [data-change='fixed'] {
+  color: var(--accent);
+}
+.scores [data-change='error'],
+.scores [data-change='regressed'],
+.dataset .optimizer [role='alert'] {
+  color: var(--orange);
+}
+.apply-row {
+  margin-top: 18px;
+}
+@media (max-width: 1080px) {
+  .opt-launch span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .optimizer .strategy,
+  .revision-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .revision-grid textarea {
+    min-height: 105px;
+  }
+  .optimizer .strategy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .optimizer .strategy button {
+    grid-column: 1/-1;
+  }
+  .optimizer .strategy label {
+    min-width: 0;
+  }
+  .ds-bar button {
+    padding: 5px;
+  }
+}
+@media (max-width: 470px) {
+  .optimizer .strategy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 390px) {
+  .dataset .ds-bar {
+    gap: 2px;
+    padding-inline: 7px;
+  }
+  .ds-bar h2 svg {
+    display: none;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}

@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
   SquareTerminal,
   UserRound,
+  WandSparkles,
   X,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
@@ -64,7 +65,7 @@ function Playground() {
     system_prompt: starters[0].system_prompt,
     user_prompt: starters[0].user_prompt,
   })
-  const [tab, setTab] = useState<Tool>()
+  const [tab, setTab] = useState<Tool | 'Optimize'>()
   const [menu, setMenu] = useState(false)
   const [running, setRunning] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -355,7 +356,19 @@ function Playground() {
       )}
       {config && (
         <Datasets
-          open={tab === 'Datasets'}
+          open={tab === 'Datasets' || tab === 'Optimize'}
+          optimizing={tab === 'Optimize'}
+          switchMode={() => setTab(tab === 'Optimize' ? 'Datasets' : 'Optimize')}
+          apply={(instructions) => {
+            edit({ system_prompt: instructions })
+            setResult(undefined)
+            setSelected(undefined)
+            setPreview(false)
+            setFocus(null)
+            setAdding(false)
+            setKeep(false)
+            setJson(false)
+          }}
           config={config}
           template={template}
           values={current}
@@ -408,6 +421,16 @@ function Playground() {
               {message || 'Draft'}
             </span>
             <div className="actions">
+              <button
+                className="opt-launch"
+                title="Optimize instructions"
+                aria-label="Optimize instructions"
+                disabled={busy || !config}
+                onClick={() => setTab('Optimize')}
+              >
+                <WandSparkles />
+                <span>Optimize</span>
+              </button>
               <button
                 className="export"
                 aria-label="Export prompt"

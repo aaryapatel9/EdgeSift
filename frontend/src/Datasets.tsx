@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Shrink, Download, Play, Plus, TableProperties, Trash2, Upload, X } from 'lucide-react'
+import Optimizer from './Optimizer'
+import {
+  WandSparkles,
+  Shrink,
+  Download,
+  Play,
+  Plus,
+  TableProperties,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
 import {
   api,
   render,
@@ -18,13 +29,16 @@ const checks = {
   equals: 'Exact match',
   json: 'Valid JSON',
 }
-type Row = { name: string; text: string; check: keyof typeof checks; expected: string }
-type Verdict = {
+export type Row = { name: string; text: string; check: keyof typeof checks; expected: string }
+export type Verdict = {
   status: 'pass' | 'fail' | 'error'
   error: string | null
   result: (Output & Metrics) | null
 }
 type Props = {
+  optimizing: boolean
+  switchMode: () => void
+  apply: (instructions: string) => void
   open: boolean
   config: Config
   template: Template
@@ -205,7 +219,17 @@ function Reducer({
   )
 }
 
-export default function Datasets({ open, config, template, values, close, refresh }: Props) {
+export default function Datasets({
+  optimizing,
+  switchMode,
+  apply,
+  open,
+  config,
+  template,
+  values,
+  close,
+  refresh,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<Row[]>([])
@@ -235,6 +259,9 @@ export default function Datasets({ open, config, template, values, close, refres
   useEffect(() => {
     if (open) dialog.current?.showModal()
   }, [open])
+  useEffect(() => {
+    if (open && optimizing) dialog.current?.querySelector('.optimizer')?.scrollTo(0, 0)
+  }, [open, optimizing])
   useEffect(() => {
     setResults([])
     setFilter(false)
@@ -330,41 +357,79 @@ export default function Datasets({ open, config, template, values, close, refres
     >
       <div className="ds-bar">
         <h2 id="dataset-title">
-          <TableProperties />
-          Datasets
+          {optimizing ? (
+            <>
+              <WandSparkles />
+              Optimize
+            </>
+          ) : (
+            <>
+              <TableProperties />
+              Datasets
+            </>
+          )}
         </h2>
-        <input
-          hidden
-          ref={file}
-          type="file"
-          accept=".json"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void loadFile(f)
-          }}
-        />
-        <button disabled={!!busy} onClick={() => file.current?.click()}>
-          <Upload />
-          Import
+        <button disabled={!!busy} onClick={switchMode}>
+          {optimizing ? 'Datasets' : 'Optimize'}
         </button>
-        <button
-          disabled={!!busy || !rows.length || invalid >= 0}
-          title="Download inputs and checks as JSON"
-          onClick={download}
-        >
-          <Download />
-          Export
-        </button>
+        {!optimizing && (
+          <>
+            <input
+              hidden
+              ref={file}
+              type="file"
+              accept=".json"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) void loadFile(f)
+              }}
+            />
+            <button disabled={!!busy} onClick={() => file.current?.click()}>
+              <Upload />
+              Import
+            </button>
+            <button
+              disabled={!!busy || !rows.length || invalid >= 0}
+              title="Download inputs and checks as JSON"
+              onClick={download}
+            >
+              <Download />
+              Export
+            </button>
+          </>
+        )}
         <button
           disabled={!!busy}
-          aria-label="Close datasets"
+          aria-label={optimizing ? 'Close optimizer' : 'Close datasets'}
           onClick={() => dialog.current?.close()}
         >
           <X />
         </button>
       </div>
-      <div className="ds-body">
+      <div className="opt-wrap" hidden={!optimizing}>
+        <Optimizer
+          config={config}
+          template={template}
+          values={values}
+          rows={rows}
+          results={results}
+          busy={busy}
+          setBusy={setBusy}
+          issue={
+            problem ||
+            modelProblem ||
+            (invalid >= 0 ? 'Complete case ' + (invalid + 1) + ' before testing.' : '')
+          }
+          refresh={refresh}
+          editCases={switchMode}
+          apply={(text) => {
+            apply(text)
+            dialog.current?.close()
+          }}
+        />
+      </div>
+      <div className="ds-body" hidden={optimizing}>
         <div className="ds-seed">
           <details open={!rows.length}>
             <summary>
@@ -516,7 +581,7 @@ export default function Datasets({ open, config, template, values, close, refres
         })}
         {filter && passed === rows.length && <p>All cases passed.</p>}
       </div>
-      <div className="ds-foot">
+      <div className="ds-foot" hidden={optimizing}>
         {results.length > 0 && (
           <strong role="status">
             {passed} passed · {results.length - passed - errors} failed · {errors} errors

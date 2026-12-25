@@ -99,10 +99,20 @@ The reducer retests the original first, then tries removing whitespace and progr
 
 Use `POST /api/v1/datasets/reduce` with playground `settings`, one `case` and an integer `budget` (default 8). The original counts toward the limit of 2–32 evaluations for Mock or 2–8 for Gemini. Gemini sends each attempted input and the system instructions to Google. Charges may apply and the provider may retry a temporary outage once. Reduction saves only call metrics in history, regardless of the dataset snapshot setting.
 
+## Optimise system instructions
+
+Open **Optimize** in the playground or Datasets. Choose clearer answers, shorter answers or strict JSON. **Suggest rewrite** uses local rules by default. You can also edit the draft directly. The system variables and their occurrence counts must match the original.
+
+Choosing **Gemini** for drafting sends the system template, goal and counts of failed check types to the configured Gemini model. This can include sensitive text written directly into the template. The drafting request omits variable values, dataset inputs, expected answers and model outputs. Review the proposed instructions before testing or applying them.
+
+**Test both** uses the playground model independently of the drafting method. It runs both versions on the same dataset and shows which assertions improved, regressed or stayed the same. Provider errors exclude the pair from both scores. With Gemini selected in the playground, this sends the rendered instructions and case inputs to Google for two evaluations per case. Charges may apply. Mock ignores system instructions, so use it to check the workflow only. Use meaningful assertions and verify changes on fresh cases before relying on them.
+
+**Apply draft** changes the system instructions in the editor. Use **Save version** to persist the change. Optimiser calls record metrics only. The API routes are `POST /api/v1/optimize/suggest` and `POST /api/v1/optimize/compare`.
+
 ## Development checks
 
 Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` inside `backend/`. Run `npm run build` inside `frontend/` to type-check and bundle the client.
 
 ## Roadmap
 
-Planned features include prompt optimisation and cost analytics.
+Cost analytics is next on the roadmap.
