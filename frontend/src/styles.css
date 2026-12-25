@@ -379,12 +379,11 @@ kbd {
 .panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 4.5% minmax(236px, 23%) 4.5% minmax(0, 1fr);
-  min-height: clamp(485px, calc(100dvh - 345px), 790px);
+  min-height: clamp(485px, calc(100dvh - 255px), 790px);
   align-items: stretch;
 }
 .panels section,
-.panels fieldset,
-.trace {
+.panels fieldset {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--surface);
@@ -798,63 +797,6 @@ article small {
   color: var(--muted);
   font-size: 12.5px;
 }
-.trace {
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin: 6px 0 16px;
-}
-.trace strong {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 580;
-}
-.trace strong svg {
-  color: var(--accent);
-}
-.trace-bars {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  height: 34px;
-  min-width: 0;
-  gap: 2px;
-  background: linear-gradient(var(--line), var(--line)) center/100% 1px no-repeat;
-}
-.trace-bars button {
-  padding: 0;
-  border: 0;
-  flex: 1;
-  height: 100%;
-  min-width: 0;
-  max-width: 24px;
-}
-.trace-bars i {
-  background: var(--accent);
-  width: 70%;
-  border-radius: 2px;
-  opacity: 0.75;
-}
-.trace-bars button[data-status='error'] i {
-  background: var(--orange);
-}
-.trace-bars button:hover i {
-  opacity: 1;
-}
-.trace span {
-  font: 12px var(--mono);
-  color: var(--muted);
-  max-width: 30%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.trace > button {
-  color: var(--muted);
-}
 @media (prefers-reduced-motion: no-preference) {
   .transmitting path {
     animation: wave 0.65s ease infinite alternate;
@@ -939,16 +881,4 @@ footer strong {
   .variables small {
     font-size: 11px;
   }
-}
-
-.trace-bars button[aria-pressed='true'] i {
-  opacity: 1;
-  outline: 1px solid var(--ink);
-  outline-offset: 2px;
-}
-.trace-bars button[aria-pressed='true'] {
-  background: none;
-}
-.trace-bars button:focus-visible {
-  z-index: 1;
 }

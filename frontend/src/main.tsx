@@ -30,7 +30,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import { Navigation, PromptPicker, starters, currentTool, pathFor, type Tool } from './Navigation'
 import Empty from './Empty'
-import { Signal, Trace } from './Signal'
+import { Signal } from './Signal'
 import {
   api,
   render,
@@ -797,7 +797,6 @@ function Playground() {
               </small>
             </div>
           </form>
-          <Trace runs={runs} running={running} open={() => navigate('History')} />
         </main>
       </div>
     </div>

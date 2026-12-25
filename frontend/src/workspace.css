@@ -294,19 +294,6 @@
     grid-row: 3;
     grid-column: 2/4;
   }
-  .trace {
-    gap: 12px;
-    padding: 12px;
-    flex-wrap: wrap;
-  }
-  .trace-bars {
-    flex-basis: 100%;
-    order: 4;
-  }
-  .trace span {
-    margin-left: auto;
-    max-width: 40%;
-  }
 }
 @media (max-width: 560px) {
   .panels fieldset {
@@ -323,28 +310,5 @@
   }
   .control {
     margin: 8px 9px 0;
-  }
-  .trace strong {
-    font-size: 12px;
-  }
-  .trace > button {
-    padding: 3px;
-    font-size: 12px;
-  }
-  .trace span {
-    font-size: 10px;
-    max-width: 32%;
-  }
-}
-
-@media (max-width: 710px) {
-  .trace span {
-    max-width: none;
-    flex-basis: 100%;
-    order: 5;
-    text-align: center;
-  }
-  .trace > button {
-    margin-left: auto;
   }
 }

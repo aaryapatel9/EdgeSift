@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowUpRight, Pause, Play } from 'lucide-react'
-import type { Run } from './api'
+import { Pause, Play } from 'lucide-react'
 
 // Draw a family of tilted, rippling rings on a sphere.
 export function Signal({ running }: { running: boolean }) {
@@ -81,74 +80,6 @@ export function Signal({ running }: { running: boolean }) {
         onClick={() => setPaused(!paused)}
       >
         {paused ? <Play /> : <Pause />}
-      </button>
-    </div>
-  )
-}
-
-function Elapsed() {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const start = performance.now()
-    const timer = window.setInterval(() => setSeconds((performance.now() - start) / 1000), 100)
-    return () => clearInterval(timer)
-  }, [])
-  return <>Running · {seconds.toFixed(1)} s</>
-}
-
-export function Trace({
-  runs,
-  running,
-  open,
-}: {
-  runs: Run[]
-  running: boolean
-  open: () => void
-}) {
-  const recent = runs.slice(0, 36).reverse()
-  const max = Math.max(0.01, ...recent.map((r) => r.latency_ms))
-  const [hover, setHover] = useState<number>()
-  const [selected, setSelected] = useState<number>()
-  useEffect(() => setSelected(undefined), [runs])
-  const shown = recent.find((r) => r.id === (hover ?? selected)) ?? recent.at(-1)
-  return (
-    <div className="trace">
-      <strong>
-        <Activity />
-        Run trace
-      </strong>
-      <div className="trace-bars" onMouseLeave={() => setHover(undefined)}>
-        {recent.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            onMouseEnter={() => setHover(r.id)}
-            onFocus={() => setHover(r.id)}
-            onBlur={() => setHover(undefined)}
-            onClick={() => setSelected(selected === r.id ? undefined : r.id)}
-            aria-pressed={selected === r.id}
-            title={r.model + ' · ' + r.latency_ms + ' ms · ' + r.status}
-            aria-label={
-              'Inspect run ' + r.id + ' · ' + r.model + ' · ' + r.latency_ms + ' ms · ' + r.status
-            }
-            data-status={r.status}
-          >
-            <i style={{ height: Math.max(12, Math.sqrt(r.latency_ms / max) * 100) + '%' }} />
-          </button>
-        ))}
-      </div>
-      <span title={shown?.model}>
-        {running ? (
-          <Elapsed />
-        ) : shown ? (
-          shown.model + ' · ' + shown.latency_ms + ' ms · ' + shown.status
-        ) : (
-          'No runs yet'
-        )}
-      </span>
-      <button type="button" onClick={open}>
-        History
-        <ArrowUpRight />
       </button>
     </div>
   )

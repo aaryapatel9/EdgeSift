@@ -29,7 +29,7 @@ Open [the playground](http://127.0.0.1:5173) and choose **Run flow** with **Mock
 }
 ```
 
-The canvas connects **Prompt**, **Model** and **Response**. Use the model card to switch providers or pause its decorative animation. The run trace shows up to 36 recent calls, oldest on the left. Select a bar to inspect the model, latency and status. Heights use square-root scaling with a minimum visible height. The running timer measures time in the browser, while completed latency comes from the backend.
+The canvas connects **Prompt**, **Model** and **Response**. Use the model card to switch providers or pause its decorative animation. Open **History** in the navbar to review recent calls, latency and status.
 
 ## Use Gemini
 

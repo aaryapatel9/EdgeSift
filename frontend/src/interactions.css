@@ -73,7 +73,6 @@
   }
   .actions :is(.export, .save):hover,
   .browse:hover,
-  .trace > button:hover,
   .choices button:hover {
     border-color: var(--accent);
     color: var(--accent);
@@ -81,16 +80,9 @@
   .panel-head button:hover {
     color: var(--tone);
   }
-  .trace-bars button:hover i {
-    box-shadow: 0 0 8px var(--accent);
-  }
-  .trace-bars button[data-status='error']:hover i {
-    box-shadow: 0 0 8px var(--orange);
-  }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .panels :is(section, fieldset),
-  .trace-bars i,
   .primary {
     transition:
       box-shadow 0.22s,
@@ -106,8 +98,6 @@
   .actions svg,
   .panel-head svg,
   .choices button svg,
-  .trace-bars i,
-  .trace > button svg,
   .brand img {
     transition:
       transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1),
@@ -137,12 +127,6 @@
   }
   .brand:hover img {
     transform: skewX(-12deg) scale(1.07);
-  }
-  .trace-bars button:hover i {
-    transform: scaleX(1.25);
-  }
-  .trace > button:hover svg {
-    transform: translate(2px, -2px);
   }
   .empty:not(.transmitting):hover path {
     animation: wave 0.8s ease-in-out alternate infinite;
