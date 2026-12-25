@@ -5,6 +5,7 @@ import httpx
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from app.analytics import router as analytics_router
 from app.config import Settings
 from app.database import open_database
 from app.datasets import router as datasets_router
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="EdgeSift", version="0.1.0", lifespan=lifespan)
     app.include_router(router)
+    app.include_router(analytics_router)
     app.include_router(datasets_router)
     app.include_router(optimizer_router)
     app.include_router(library_router)

@@ -30,6 +30,8 @@ class Completion(BaseModel):
     content: str
     input_tokens: int | None = Field(default=None, ge=0)
     output_tokens: int | None = Field(default=None, ge=0)
+    thinking: int = Field(default=0, ge=0)
+    cached: int = Field(default=0, ge=0)
     finish_reason: str | None = None
 
 
@@ -90,6 +92,8 @@ class GeminiProvider:
                 content=content,
                 input_tokens=usage.get("promptTokenCount"),
                 output_tokens=usage.get("candidatesTokenCount"),
+                thinking=usage.get("thoughtsTokenCount", 0),
+                cached=usage.get("cachedContentTokenCount", 0),
                 finish_reason=candidate.get("finishReason"),
             )
         except (

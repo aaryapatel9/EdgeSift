@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app.database import ModelCall
+from app.analytics import estimate
+from app.database import ModelCall, UsageDetail
 from app.library import Snapshot
 from app.providers import Completion, ModelTarget, Prompt, Provider, ProviderError, RunResult
 from app.templates import PlaygroundInput
@@ -124,8 +125,15 @@ async def execute(
                     output_tokens=completion.output_tokens if completion else None,
                 )
                 session.add(call)
-                if inputs.keep_history:
+                if inputs.keep_history or (completion and prompt.provider == "gemini"):
                     session.flush()
+                if completion and prompt.provider == "gemini":
+                    session.add(
+                        UsageDetail(
+                            call_id=call.id, thinking=completion.thinking, cached=completion.cached
+                        )
+                    )
+                if inputs.keep_history:
                     session.add(
                         Snapshot(
                             call_id=call.id,
@@ -137,6 +145,14 @@ async def execute(
         provider=prompt.provider,
         model=model,
         latency_ms=elapsed,
-        estimated_cost=0 if prompt.provider == "mock" else None,
+        estimated_cost=estimate(
+            config,
+            prompt.provider,
+            model,
+            completion.input_tokens,
+            completion.output_tokens,
+            completion.thinking,
+            completion.cached,
+        ),
         **completion.model_dump(),
     )
