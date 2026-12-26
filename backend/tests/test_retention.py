@@ -94,3 +94,26 @@ def test_disable_snapshots(config):
     with TestClient(create_app(config)) as client:
         client.post("/api/v1/playground/run", json={"user_prompt": "hi", "keep_history": True})
         assert client.get(H).json()[0]["inputs"] is None
+
+
+def test_preview_and_deletion(config):
+    engine = open_database(config.database_url)
+    seed(engine, [10, 10, 31])
+    maintain(engine, config)
+    with TestClient(create_app(config)) as client:
+        preview = client.get(H + "/retention").json()
+        assert not preview["enabled"]
+        assert (preview["calls"], preview["snapshots"]) == (1, 3)
+        assert counts(engine) == [3, 3, 3, 2]
+        item = client.get(H).json()[1]
+        url = H + "/" + str(item["id"])
+        assert client.delete(url, params={"created_at": "2000-01-01T00:00:00Z"}).status_code == 409
+        assert client.delete(url, params={"created_at": item["created_at"]}).status_code == 200
+        assert client.get(A + "?days=90").json()["summary"]["calls"] == 2
+        assert counts(engine)[:3] == [2, 2, 2]
+        client.post("/api/v1/prompts", json={"name": "safe", "template": {"user_prompt": "keep"}})
+        assert client.delete(H).status_code == 422
+        assert client.delete(H + "?confirm=clear-all").status_code == 200
+        assert counts(engine) == [0, 0, 0, 0]
+        assert client.get("/api/v1/prompts").json()[0]["name"] == "safe"
+    engine.dispose()
