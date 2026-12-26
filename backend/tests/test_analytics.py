@@ -110,3 +110,23 @@ def test_window_filters_legacy_and_failures(client):
     mock = client.get(URL + "?provider=mock").json()["summary"]
     assert mock["calls"] == 1
     assert mock["cost_usd"] == mock["measured"] == 0
+
+
+def test_recent_failed_calls(client):
+    now = datetime.now(UTC)
+    with Session(client.app.state.engine) as db, db.begin():
+        for age in [20, 5, 4, 3, 2, 1]:
+            db.add(
+                ModelCall(
+                    provider="gemini",
+                    model="model-" + str(age),
+                    status="error",
+                    created_at=now - timedelta(days=age),
+                    latency_ms=10,
+                )
+            )
+    rows = client.get(URL).json()["recent_failures"]
+    assert [r["model"] for r in rows] == ["model-1", "model-2", "model-3"]
+    assert set(rows[0]) == {"id", "model", "created_at", "latency_ms"}
+    assert not client.get(URL + "?provider=mock").json()["recent_failures"]
+    assert not client.get(URL + "?days=1").json()["recent_failures"]

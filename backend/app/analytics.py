@@ -173,6 +173,24 @@ def analytics(
         # A consistent snapshot avoids counting both raw and archived data during cleanup.
         if state.engine.dialect.name == "sqlite":
             db.connection().exec_driver_sql("BEGIN")
+        failed = select(
+            ModelCall.id, ModelCall.created_at, ModelCall.model, ModelCall.latency_ms
+        ).where(
+            ModelCall.status == "error", ModelCall.created_at >= start, ModelCall.created_at <= now
+        )
+        if provider != "all":
+            failed = failed.where(ModelCall.provider == provider)
+        failures = [
+            dict(
+                id=row.id,
+                model=row.model,
+                latency_ms=row.latency_ms,
+                created_at=row.created_at.replace(tzinfo=UTC),
+            )
+            for row in db.execute(
+                failed.order_by(ModelCall.created_at.desc(), ModelCall.id.desc()).limit(3)
+            )
+        ]
         saved = defaultdict(dict)
         for row in db.scalars(select(DailyUsage).where(DailyUsage.day >= start.date())):
             saved[row.day][row.provider, row.model] = Usage(**row.metrics)
@@ -194,6 +212,7 @@ def analytics(
     return {
         "summary": total.summary(),
         "daily": daily,
+        "recent_failures": failures,
         "models": [
             {"provider": p, "model": m, **group.summary()}
             for (p, m), group in sorted(models.items(), key=lambda x: -x[1].stats["calls"])

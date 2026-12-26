@@ -39,6 +39,9 @@ class DailyUsage(Base):
     metrics: Mapped[dict] = mapped_column(JSON)
 
 
+failure_index = Index(
+    "ix_model_calls_status_time", ModelCall.status, ModelCall.created_at, ModelCall.id
+)
 created_index = Index("ix_model_calls_created_at", ModelCall.created_at)
 
 
@@ -46,4 +49,5 @@ def open_database(url: str):
     engine = create_engine(url)
     Base.metadata.create_all(engine)
     created_index.create(engine, checkfirst=True)
+    failure_index.create(engine, checkfirst=True)
     return engine
