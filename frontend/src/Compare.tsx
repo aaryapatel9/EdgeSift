@@ -172,10 +172,12 @@ export default function Compare({ template, values, config, refresh }: Props) {
               <input
                 type="checkbox"
                 checked={keep}
-                disabled={busy}
+                disabled={busy || config.snapshot_days === 0}
                 onChange={(e) => setKeep(e.target.checked)}
               />
-              Save both inputs and responses locally
+              {config.snapshot_days === 0
+                ? 'Snapshots disabled'
+                : 'Save both inputs and responses locally'}
             </label>
             <button className="primary" disabled={busy || !!issue}>
               <Play fill="currentColor" />

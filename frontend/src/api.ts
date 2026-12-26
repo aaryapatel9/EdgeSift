@@ -1,4 +1,4 @@
-export type Config = {gemini_configured: boolean; gemini: string | null; max_tokens: number}
+export type Config = {gemini_configured: boolean; gemini: string | null; max_tokens: number; snapshot_days: number}
 export type Template = {
   provider: 'mock' | 'gemini'
   model: string

@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
-import { GitCompare, RotateCcw, Search } from 'lucide-react'
-import { api, type Revision, type Run } from './api'
+import { GitCompare, Search } from 'lucide-react'
+import { api, type Revision } from './api'
 
 type Props = {
   revisions: Revision[]
-  runs: Run[]
-  onLoad: (item: Revision | Run) => void
-  tab: 'Library' | 'History'
+  onLoad: (item: Revision) => void
   busy: boolean
   selected?: number
 }
@@ -79,95 +77,60 @@ function Comparison({ items }: { items: Revision[] }) {
   )
 }
 
-export default function Library({ revisions, runs, onLoad, tab, busy, selected }: Props) {
-  const history = tab === 'History'
+export default function Library({ revisions, onLoad, busy, selected }: Props) {
   const [query, setQuery] = useState('')
   const matches = (text: string) => text.toLowerCase().includes(query.trim().toLowerCase())
-  const filtered = runs.filter((r) =>
-    matches([r.id, r.provider, r.model, r.status, r.inputs?.user_prompt].join(' ')),
-  )
   const [compare, setCompare] = useState('')
   const names = [...new Set(revisions.map((item) => item.name))]
   return (
-    <main className="archive page" aria-label={tab}>
+    <main className="archive page" aria-label="Library">
       <div className="page-body">
         <div className="page-head">
-          <h2>{history ? 'Run history' : 'Prompt library'}</h2>
+          <h2>Prompt library</h2>
         </div>
         <label className="search">
           <Search />
           <input
             type="search"
-            placeholder={history ? 'Search recent runs' : 'Search prompts'}
+            placeholder="Search prompts"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        {query && !(history ? filtered.length : names.some(matches)) && <p>No matches found.</p>}
-        {history ? (
-          <>
-            <small>Last 50 calls · local</small>
-            {runs.length === 0 && <p>Run a prompt to see its metrics here.</p>}
-            {filtered.map((item) => (
-              <div className="run" key={item.id}>
-                <strong>
-                  {item.model} · #{item.id}
-                </strong>
-                <small>
-                  {stamp(item.created_at)} ·{' '}
-                  {item.status === 'ok' ? item.latency_ms + ' ms' : 'Failed'}
-                </small>
-                <small>
-                  {item.input_tokens ?? '—'} in · {item.output_tokens ?? '—'} out
-                </small>
-                {item.inputs ? (
-                  <button disabled={busy} onClick={() => onLoad(item)}>
-                    <RotateCcw size={13} />
-                    Load run #{item.id}
-                  </button>
-                ) : (
-                  <small>Metrics only</small>
-                )}
-              </div>
-            ))}
-          </>
-        ) : (
-          <>
-            {!names.length && <p>Save a version to start your prompt library.</p>}
-            {names.filter(matches).map((name) => {
-              const items = revisions.filter((item) => item.name === name)
-              return (
-                <div className="group" key={name}>
-                  <strong>{name}</strong>
-                  {items.map((item) => (
-                    <button
-                      key={item.id}
-                      disabled={busy}
-                      aria-pressed={selected === item.id}
-                      onClick={() => onLoad(item)}
-                    >
-                      <b>v{item.version}</b>
-                      {stamp(item.created_at)}
-                    </button>
-                  ))}
-                  {items.length > 1 && (
-                    <button
-                      className="compare"
-                      aria-expanded={compare === name}
-                      onClick={() => setCompare(compare === name ? '' : name)}
-                    >
-                      <GitCompare size={14} />
-                      Compare versions
-                    </button>
-                  )}
-                  {compare === name && items.length > 1 && (
-                    <Comparison items={items} key={items[0].id} />
-                  )}
-                </div>
-              )
-            })}
-          </>
-        )}
+        {query && !names.some(matches) && <p>No matches found.</p>}
+        {!names.length && <p>Save a version to start your prompt library.</p>}
+        {names.filter(matches).map((name) => {
+          const items = revisions.filter((item) => item.name === name)
+          return (
+            <div className="group" key={name}>
+              <strong>{name}</strong>
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  disabled={busy}
+                  aria-pressed={selected === item.id}
+                  onClick={() => onLoad(item)}
+                >
+                  <b>v{item.version}</b>
+                  {stamp(item.created_at)}
+                </button>
+              ))}
+              {items.length > 1 && (
+                <button
+                  className="compare"
+                  aria-expanded={compare === name}
+                  onClick={() => setCompare(compare === name ? '' : name)}
+                >
+                  <GitCompare size={14} />
+                  Compare versions
+                </button>
+              )}
+              {compare === name && items.length > 1 && (
+                <Comparison items={items} key={items[0].id} />
+              )}
+            </div>
+          )
+        })}
       </div>
     </main>
   )

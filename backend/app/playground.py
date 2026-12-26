@@ -23,6 +23,7 @@ def models(request: Request):
         "gemini": state.settings.gemini_model,
         "gemini_configured": "gemini" in state.providers,
         "max_tokens": state.settings.max_output_tokens,
+        "snapshot_days": state.settings.snapshot_days,
     }
 
 

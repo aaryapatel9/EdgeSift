@@ -1,0 +1,84 @@
+.history .page-head,
+.history-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.history .page-head h2 {
+  margin-right: auto;
+}
+.history-tools .search {
+  flex: 1;
+  min-width: 170px;
+  margin: 0 auto 0 0;
+}
+.history-tools small {
+  margin-inline: 10px;
+}
+.history .run {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 30%) 115px auto;
+  gap: 12px;
+  margin-top: 9px;
+  padding: 14px 16px;
+}
+.history .run strong {
+  margin: 0 0 4px;
+}
+.history .run button {
+  margin: 0;
+}
+.history .run > small {
+  text-align: center;
+}
+.history .success {
+  color: var(--accent);
+}
+.history .danger,
+.history [role='alert'] {
+  color: var(--orange);
+}
+.history .policy {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin-bottom: 16px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.history p {
+  margin: 20px 0;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .history .page-head h2,
+  .history-tools .search {
+    flex-basis: 100%;
+  }
+  .history .run {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .history .run > small,
+  .history .run button {
+    justify-self: start;
+    text-align: left;
+  }
+  .history .run button:last-child {
+    justify-self: end;
+  }
+  .history-tools {
+    gap: 0;
+  }
+  .history-tools small {
+    margin: 8px auto 8px 0;
+  }
+  .history .page-head button,
+  .history-tools button {
+    padding: 7px;
+  }
+}

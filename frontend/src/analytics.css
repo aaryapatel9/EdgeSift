@@ -203,3 +203,10 @@
     padding: 10px;
   }
 }
+.bars.long-range {
+  overflow-x: auto;
+  gap: 2px;
+}
+.bars.long-range button {
+  min-width: 6px;
+}

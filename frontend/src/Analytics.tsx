@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { ChartColumn, RefreshCw } from 'lucide-react'
 import { api } from './api'
 import './analytics.css'
@@ -54,6 +54,29 @@ type Metric = keyof typeof series
 function Daily({ days }: { days: Day[] }) {
   const [metric, setMetric] = useState<Metric>('Calls')
   const [selected, setSelected] = useState<number>()
+  const chart = useRef<HTMLDivElement>(null)
+  const [range, setRange] = useState([0, days.length - 1])
+  useEffect(() => {
+    const container = chart.current
+    if (!container) return
+    const update = () => {
+      const width = container.scrollWidth / days.length
+      if (!width) return
+      const clamp = (i: number) => Math.max(0, Math.min(days.length - 1, i))
+      setRange([
+        clamp(Math.round(container.scrollLeft / width)),
+        clamp(Math.round((container.scrollLeft + container.clientWidth) / width) - 1),
+      ])
+    }
+    container.scrollLeft = container.scrollWidth
+    const observer = new ResizeObserver(update)
+    observer.observe(container)
+    container.addEventListener('scroll', update)
+    return () => {
+      observer.disconnect()
+      container.removeEventListener('scroll', update)
+    }
+  }, [days])
   const values = days.map(series[metric])
   const peak = Math.max(0, ...values.map((v) => v ?? 0))
   const index = selected ?? days.map((d) => d.calls > 0).lastIndexOf(true)
@@ -86,7 +109,7 @@ function Daily({ days }: { days: Day[] }) {
           ))}
         </select>
       </div>
-      <div className="bars">
+      <div ref={chart} className={days.length > 30 ? 'bars long-range' : 'bars'}>
         {days.map((day, i) => (
           <button
             key={day.date}
@@ -107,9 +130,9 @@ function Daily({ days }: { days: Day[] }) {
         ))}
       </div>
       <div className="axis">
-        <span>{dateLabel(days[0].date)}</span>
+        <span>{days[range[0]].date}</span>
         <strong aria-live="polite">{label(active)}</strong>
-        <span>{dateLabel(days[days.length - 1].date)}</span>
+        <span>{days[range[1]].date}</span>
       </div>
     </div>
   )
@@ -211,8 +234,9 @@ function Overview({ data }: { data: Report }) {
         <summary>How totals are calculated</summary>
         <p>
           Counts include all workflows. Each provider operation counts once, including any internal
-          retry. Latency uses successful calls only. P95 is the 95th percentile. Totals include
-          available counts, with both input and output reported for {s.measured} of {s.calls} calls.
+          retry. Latency uses successful calls only. P95 is the 95th percentile. Summarized days use
+          latencies rounded to three significant digits. Totals include available counts, with both
+          input and output reported for {s.measured} of {s.calls} calls.
         </p>
         <p>
           Thinking is priced as output. Input includes cached tokens when reported (
@@ -280,7 +304,7 @@ export default function Analytics() {
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
           >
-            {[7, 14, 30].map((n) => (
+            {[7, 14, 30, 90, 365].map((n) => (
               <option key={n} value={n}>
                 Last {n} days
               </option>

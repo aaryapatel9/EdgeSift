@@ -46,9 +46,19 @@ Open the folder beside the prompt title to switch templates or reopen a recent p
 3. Choose **Save version**. Edit the text and save again under the same name. Open **Compare versions** in the library to inspect changes. Select any version to restore it, then save to create another revision.
 4. Choose **Run flow** with **Mock · local** selected to test the rendered user prompt offline. The response panel supports copying and formatted JSON when the response is valid JSON.
 
-**Storage.** SQLite keeps call metrics in `backend/edgesift.db`. History shows the latest 50 calls. Select **Save inputs & response locally** before a run to keep its inputs, variable values and available output for later. This resets after each run. Loading a run never sends a new request. Existing calls without snapshots show metrics only.
+**Storage.** SQLite keeps call metrics in `backend/edgesift.db`. History loads 25 calls per page on demand. Use **Older** and **Newer** to navigate. Search filters the current page. Select **Save inputs & response locally** before a run to keep its inputs, variable values and available output for later. This resets after each run. Loading a run never sends a new request. Existing calls without snapshots show metrics only.
 
 Saved versions and JSON exports include the template text and model settings but omit the values entered in the variable fields. Local database contents are plain text and remain on disk beyond the history display limit. Keep secrets out of templates and saved runs.
+
+### Manage local history
+
+**History → Retention** previews how many snapshots, calls and daily summaries would expire. Automatic deletion is **off by default**. Settings live in `backend/.env`. The defaults are `SNAPSHOT_DAYS=7`, `HISTORY_DAYS=30` and `ANALYTICS_DAYS=365`. Windows count UTC calendar days including today. Keep the values in ascending order. Only snapshots can use zero, which disables new snapshots immediately on restart.
+
+To enable permanent deletion, review the preview, set `AUTO_PRUNE=true` and restart the API. Cleanup runs on startup and hourly. Expired snapshots lose their inputs and responses. Expired calls leave History, while their totals remain in Analytics until the summary expires. Saved prompt versions and exported datasets are independent. SQLite may reuse freed space without shrinking the file.
+
+Deleting a single run also removes its contribution to analytics. **Clear history** deletes all calls, snapshots and daily summaries across every page. Both actions require confirmation in the UI. They cannot be undone.
+
+For cursor pagination, pass the last returned ID as `before` on the next request, for example `GET /api/v1/playground/history?limit=25&before=601`. The default API limit remains 50 and the maximum is 100.
 
 **API.** Send a `variables` object with string values to `POST /api/v1/playground/run`. Use up to 64 names of at most 64 ASCII letters, digits or underscores, starting with a letter or underscore. Missing or blank values return HTTP 422 before the provider call. Set `keep_history` to true for a snapshot. Browse `GET /api/v1/playground/history` and `GET /api/v1/prompts` in the interactive docs.
 
@@ -111,9 +121,11 @@ Choosing **Gemini** for drafting sends the system template, goal and counts of f
 
 ## Explore usage and performance
 
-Open **Analytics** and select a provider and the last 7, 14 or 30 UTC calendar days (including today). Switch the daily chart between calls, reported tokens, estimated cost and P95 latency. Hover over or focus a bar to inspect a day. The table breaks down results by model. Refresh to include new runs.
+Open **Analytics** and select a provider and the last 7, 14, 30, 90 or 365 UTC calendar days (including today). Switch the daily chart between calls, reported tokens, estimated cost and P95 latency. Hover over or focus a bar to inspect a day. The table breaks down results by model. Refresh to include new runs.
 
-Each provider operation counts once, including any internal retry. Success means the provider responded successfully, regardless of dataset assertions. Median and P95 latency include only successful calls. `GET /api/v1/analytics?days=7&provider=all` aggregates local history across workflows without returning prompts or responses. It accepts 1–90 days and providers `all`, `mock` and `gemini`.
+Each provider operation counts once, including any internal retry. Success means the provider responded successfully, regardless of dataset assertions. Median and P95 latency include only successful calls. `GET /api/v1/analytics?days=7&provider=all` aggregates local history across workflows without returning prompts or responses. It accepts 1–365 days and providers `all`, `mock` and `gemini`.
+
+On startup and hourly, EdgeSift groups completed UTC days by provider and model. The dashboard combines these summaries with unsummarized calls. It merges latency distributions with three significant digits of precision for completed days, so historical median and P95 values are approximate. Current-day calls are read directly. The first summary build on a large database can take longer than later refreshes.
 
 Cost estimates use [Google's standard Gemini 3.1 Flash-Lite text rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) by default. Per million tokens, input costs $0.25, cached input $0.025 and output including thinking $1.50. Older records only have input and visible output counts. Mock is free. Estimates omit failed calls and flag successful Gemini calls with missing prices or incomplete usage. Actual charges can differ due to free allowances, discounts and retries.
 

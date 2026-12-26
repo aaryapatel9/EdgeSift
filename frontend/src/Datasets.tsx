@@ -578,11 +578,13 @@ export default function Datasets({
           <label>
             <input
               type="checkbox"
-              disabled={!!busy}
+              disabled={!!busy || config.snapshot_days === 0}
               checked={keep}
               onChange={(e) => setKeep(e.target.checked)}
             />
-            Save inputs and responses locally
+            {config.snapshot_days === 0
+              ? 'Snapshots disabled'
+              : 'Save inputs and responses locally'}
           </label>
           <button
             className="primary"

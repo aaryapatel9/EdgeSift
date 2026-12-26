@@ -44,6 +44,7 @@ import {
   type Values,
 } from './api'
 import Library from './Library'
+import HistoryPage from './HistoryPage'
 import Analytics from './Analytics'
 import Compare from './Compare'
 import Datasets from './Datasets'
@@ -135,7 +136,7 @@ function Playground() {
   const [selected, setSelected] = useState<number>()
   const [values, setValues] = useState<Values>({})
   const [versions, setVersions] = useState<Revision[]>([])
-  const [runs, setRuns] = useState<Run[]>([])
+  const [historyVersion, setHistoryVersion] = useState(0)
   const [keep, setKeep] = useState(false)
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -167,16 +168,11 @@ function Playground() {
   }
 
   useEffect(() => {
-    Promise.all([
-      api<Config>('models'),
-      api<Revision[]>('prompts'),
-      api<Run[]>('playground/history'),
-    ])
-      .then(([info, library, history]) => {
+    Promise.all([api<Config>('models'), api<Revision[]>('prompts')])
+      .then(([info, library]) => {
         setConfig(info)
         setTemplate((t) => ({ ...t, max_tokens: Math.min(t.max_tokens, info.max_tokens) }))
         setVersions(library)
-        setRuns(history)
       })
       .catch(() => setError('Start or restart the backend on port 8000, then refresh.'))
   }, [])
@@ -296,21 +292,13 @@ function Playground() {
     } finally {
       setRunning(false)
       setKeep(false)
-      try {
-        setRuns(await api<Run[]>('playground/history'))
-      } catch {
-        setError((old) => old || 'Unable to refresh run history.')
-      }
+      void refreshHistory()
       setBusy(false)
     }
   }
 
   async function refreshHistory() {
-    try {
-      setRuns(await api<Run[]>('playground/history'))
-    } catch {
-      setError('Unable to refresh run history.')
-    }
+    setHistoryVersion((v) => v + 1)
   }
 
   function download() {
@@ -402,16 +390,11 @@ function Playground() {
           refresh={refreshHistory}
         />
       )}
-      {config && (tab === 'History' || tab === 'Library') && (
-        <Library
-          key={tab}
-          tab={tab}
-          revisions={versions}
-          runs={runs}
-          selected={selected}
-          onLoad={load}
-          busy={busy || !config}
-        />
+      {config && tab === 'History' && (
+        <HistoryPage version={historyVersion} busy={busy} onLoad={load} />
+      )}
+      {config && tab === 'Library' && (
+        <Library revisions={versions} selected={selected} onLoad={load} busy={busy || !config} />
       )}
       <div className="canvas" hidden={!!tab}>
         <main>
@@ -782,11 +765,13 @@ function Playground() {
               <label className="keep">
                 <input
                   type="checkbox"
-                  disabled={busy}
+                  disabled={busy || config?.snapshot_days === 0}
                   checked={keep}
                   onChange={(e) => setKeep(e.target.checked)}
                 />
-                Save inputs &amp; response locally
+                {config?.snapshot_days === 0
+                  ? 'Snapshots disabled'
+                  : 'Save inputs & response locally'}
               </label>
               <small>
                 {missing.length
