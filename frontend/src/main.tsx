@@ -46,6 +46,7 @@ import {
 import Library from './Library'
 import HistoryPage from './HistoryPage'
 import Analytics from './Analytics'
+import Dashboard from './Dashboard'
 import Compare from './Compare'
 import Datasets from './Datasets'
 import './styles.css'
@@ -353,7 +354,16 @@ function Playground() {
         open={navigate}
         create={() => load()}
       />
-      {(tab === 'Dashboard' || tab === 'Analytics') && <Analytics />}
+      {tab === 'Dashboard' && (
+        <Dashboard
+          open={navigate}
+          version={historyVersion}
+          versions={versions}
+          disabled={busy || !config}
+          load={load}
+        />
+      )}
+      {tab === 'Analytics' && <Analytics />}
       {tab !== 'Playground' && tab !== 'Dashboard' && tab !== 'Analytics' && !config && (
         <main role="status">{error || 'Loading workspace…'}</main>
       )}

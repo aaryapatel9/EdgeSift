@@ -1,0 +1,480 @@
+.dashboard {
+  --sky: #69c7ff;
+  --gap: clamp(12px, 1.25vw, 22px);
+  --inset: clamp(16px, 1.7vw, 28px);
+  max-width: 1510px;
+  padding-bottom: 60px;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='light'] .dashboard {
+  --sky: #08659d;
+}
+.db-line,
+.db-controls label,
+.db-entry,
+.welcome > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.db-line {
+  justify-content: space-between;
+}
+.db-heading {
+  margin-bottom: 5px;
+}
+.dashboard h1 {
+  font-size: clamp(27px, 2.5vw, 38px);
+  line-height: 1.15;
+  margin: 0;
+  letter-spacing: -0.055em;
+  font-weight: 640;
+}
+.dashboard h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.db-controls label,
+.db-controls button,
+.welcome button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 0 11px;
+  height: 38px;
+  border-radius: 9px;
+}
+.db-controls select {
+  width: auto;
+  font-size: 13px;
+  cursor: pointer;
+}
+.db-controls small {
+  font: 11px var(--mono);
+  letter-spacing: 0.05em;
+}
+.db-box {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px;
+  padding: var(--inset);
+  min-width: 0;
+  box-shadow: var(--shadow);
+}
+.db-cards,
+.db-columns {
+  display: grid;
+  gap: var(--gap);
+}
+.db-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.db-columns {
+  grid-template-columns: minmax(0, 1.95fr) minmax(340px, 1fr);
+}
+.db-cards button {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  text-align: left;
+  gap: 5px;
+  overflow: hidden;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.db-cards button:hover,
+.db-cards button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--hue) 55%, var(--line));
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--hue) 9%, var(--surface)),
+    var(--surface)
+  );
+}
+.db-cards button span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.db-cards button svg {
+  color: var(--hue);
+}
+.db-cards strong {
+  font-size: clamp(23px, 2.15vw, 35px);
+  letter-spacing: -0.055em;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.db-cards button div {
+  position: absolute;
+  right: var(--inset);
+  top: var(--inset);
+  width: 25%;
+  height: 23px;
+  display: flex;
+  gap: 2px;
+  align-items: end;
+}
+.db-cards i {
+  flex: 1;
+  background: var(--hue);
+  border-radius: 2px;
+  max-width: 8px;
+  min-height: 2px;
+}
+.trend,
+.reliability {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(288px, 23vw, 345px);
+}
+.trend {
+  overflow: hidden;
+}
+.reading-day {
+  font: 500 12px var(--mono);
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 8%, transparent);
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+.plot {
+  position: relative;
+  margin: 32px 18px 32px 56px;
+  flex: 1;
+  color: var(--hue);
+}
+.grid-rule {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed var(--line);
+}
+.grid-rule span,
+.plot button span {
+  position: absolute;
+  color: var(--muted);
+  font: 11px var(--mono);
+  white-space: nowrap;
+}
+.grid-rule span {
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dashboard .plot button {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  transform: translateX(-50%);
+  background: none;
+}
+.plot button:active:not(:disabled) {
+  transform: translateX(-50%);
+}
+.plot button[aria-pressed='true']::before {
+  content: '';
+  height: 100%;
+  border-left: 1px dashed currentColor;
+  opacity: 0.55;
+}
+.plot button span {
+  top: calc(100% + 13px);
+}
+.plot button i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 2px solid currentColor;
+  background: var(--surface);
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+.plot button[aria-pressed='true'] i {
+  background: currentColor;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, currentColor 20%, transparent),
+    0 0 18px currentColor;
+  width: 10px;
+  height: 10px;
+}
+.gauge {
+  position: relative;
+  width: min(80%, 248px);
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+}
+.gauge svg {
+  width: 100%;
+  overflow: visible;
+}
+.gauge strong,
+.gauge small {
+  position: absolute;
+  top: 50%;
+}
+.gauge strong {
+  font-size: clamp(30px, 2.8vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+  font-weight: 620;
+}
+.gauge small {
+  top: 82%;
+}
+.outcomes {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  flex-wrap: wrap;
+}
+.outcomes span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.outcomes b {
+  color: var(--ink);
+  font: 500 13px var(--mono);
+}
+.outcomes span:before,
+.model-list th span:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.outcomes span:last-child:before {
+  background: var(--orange);
+}
+.db-box .db-line button {
+  padding: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 4px;
+}
+.db-box .db-line button:hover,
+.db-entry:hover span,
+.db-controls button:hover,
+.welcome button:hover {
+  color: var(--accent);
+}
+.db-box .db-line button svg {
+  width: 14px;
+}
+.db-table {
+  overflow: auto;
+  margin-top: 12px;
+}
+.db-table table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 13px;
+}
+.db-table :is(td, th) {
+  padding: 14px 0 14px 18px;
+  font-weight: 500;
+}
+.db-table th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.db-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+}
+.db-table tbody tr,
+.db-entry {
+  border-top: 1px solid var(--line);
+}
+.db-table td {
+  font: 12px var(--mono);
+}
+.model-list th span:before {
+  margin-right: 9px;
+  background: var(--purple);
+}
+.model-list th span.mock:before {
+  background: var(--sky);
+}
+.db-entry {
+  justify-content: start;
+  padding: 12px 0;
+  width: 100%;
+  border-radius: 0;
+  text-align: left;
+  font-size: 13px;
+}
+.db-entry span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.db-entry span small {
+  display: block;
+  font: 11px var(--mono);
+  margin-top: 3px;
+}
+.db-entry > small {
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 11px;
+}
+.db-entry svg:first-child,
+.welcome > svg {
+  color: var(--accent);
+}
+.incidents .db-entry svg {
+  color: var(--orange);
+}
+.db-entry svg:last-child {
+  color: var(--muted);
+}
+.shortcuts svg:last-child {
+  margin-left: auto;
+}
+.db-entry:first-of-type:is(button),
+.incidents .db-entry:nth-child(2) {
+  margin-top: 12px;
+}
+.dashboard p {
+  color: var(--muted);
+  margin-top: 16px;
+  font-size: 13px;
+}
+.welcome {
+  text-align: center;
+  padding: clamp(24px, 6vw, 88px) 18px;
+  background: radial-gradient(ellipse at top, var(--tint), transparent 72%), var(--surface);
+}
+.welcome h2 {
+  font-size: 24px;
+}
+.welcome > svg {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+}
+.welcome > div {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+@media (max-width: 1030px) {
+  .db-columns {
+    grid-template-columns: minmax(0, 1.6fr) minmax(315px, 1fr);
+  }
+  .db-cards button div {
+    width: 18%;
+  }
+  .db-cards small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 850px) {
+  .db-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .db-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-cards button div {
+    width: 25%;
+  }
+  .db-cards strong {
+    font-size: 26px;
+  }
+}
+@media (max-width: 540px) {
+  .db-controls small,
+  .db-cards button div,
+  .db-controls label svg {
+    display: none;
+  }
+  .dashboard {
+    --inset: 13px;
+    --gap: 10px;
+  }
+  .db-heading h1 {
+    font-size: 23px;
+  }
+  .db-controls {
+    gap: 5px;
+  }
+  .db-controls label,
+  .db-controls button {
+    padding: 0 6px;
+    height: 34px;
+  }
+  .db-cards strong {
+    font-size: 21px;
+  }
+  .db-cards button span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .db-cards small {
+    font-size: 10px;
+  }
+  .plot button .minor-tick {
+    display: none;
+  }
+  .plot button:last-of-type span {
+    display: block;
+  }
+  .plot button span,
+  .grid-rule span {
+    font-size: 9px;
+  }
+  .plot {
+    margin-left: 47px;
+  }
+  .reading-day {
+    font-size: 10px;
+  }
+  .dashboard h2 {
+    font-size: 14px;
+  }
+  .trend {
+    min-height: 240px;
+  }
+  .db-entry > small {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plot svg {
+    animation: chart-up 0.38s ease-out;
+    transform-origin: bottom;
+  }
+  .db-cards i {
+    animation: chart-up 0.35s ease-out;
+    transform-origin: bottom;
+  }
+  @keyframes chart-up {
+    from {
+      transform: scaleY(0.1);
+      opacity: 0.2;
+    }
+  }
+}

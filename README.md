@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open [the playground](http://127.0.0.1:5173) and choose **Run flow** with **Mock · local** selected. The offline provider echoes your input and measures local execution time. It ignores system instructions and token limits. You can also send JSON to `POST /api/v1/playground/run` through the [API docs](http://127.0.0.1:8000/docs).
+Open the [dashboard](http://127.0.0.1:5173/) and select a sample prompt, or go straight to the [playground](http://127.0.0.1:5173/playground). Choose **Run flow** with **Mock · local** selected. The offline provider echoes your input and measures local execution time. It ignores system instructions and token limits. You can also send JSON to `POST /api/v1/playground/run` through the [API docs](http://127.0.0.1:8000/docs).
 
 ```json
 {
@@ -121,7 +121,9 @@ Choosing **Gemini** for drafting sends the system template, goal and counts of f
 
 ## Explore usage and performance
 
-Open **Analytics** and select a provider and the last 7, 14, 30, 90 or 365 UTC calendar days (including today). Switch the daily chart between calls, reported tokens, estimated cost and P95 latency. Hover over or focus a bar to inspect a day. The table breaks down results by model. Refresh to include new runs.
+The homepage shows a 7, 14 or 30 day overview in UTC. Select a metric card to change the daily chart. The success gauge counts provider responses, independent of dataset checks. Recent failures show up to three retained failed calls for the selected window without loading saved inputs or outputs. Recent prompts show the latest saved version of each of the three most recently saved prompt names, regardless of date range. Loading a prompt does not run it.
+
+Choose [Full analytics](http://127.0.0.1:5173/analytics) and select a provider and the last 7, 14, 30, 90 or 365 UTC calendar days (including today). Switch the daily chart between calls, reported tokens, estimated cost and P95 latency. Hover over or focus a bar to inspect a day. The table breaks down results by model. Refresh to include new runs.
 
 Each provider operation counts once, including any internal retry. Success means the provider responded successfully, regardless of dataset assertions. Median and P95 latency include only successful calls. `GET /api/v1/analytics?days=7&provider=all` aggregates local history across workflows without returning prompts or responses. It accepts 1–365 days and providers `all`, `mock` and `gemini`.
 

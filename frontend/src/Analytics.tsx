@@ -19,6 +19,7 @@ type Stats = {
 }
 type Day = Stats & { date: string }
 type Report = {
+  recent_failures: { id: number; model: string; latency_ms: number; created_at: string }[]
   summary: Stats
   daily: Day[]
   models: (Stats & { model: string; provider: string })[]
@@ -325,3 +326,5 @@ export default function Analytics() {
     </main>
   )
 }
+export type { Day, Report }
+export { count, tokens, ms, usd, success, dateLabel }
