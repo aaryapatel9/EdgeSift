@@ -1,5 +1,5 @@
 import {
-  ChartColumn,
+  LayoutDashboard,
   ChevronDown,
   FolderOpen,
   Moon,
@@ -39,20 +39,31 @@ export const starters = [
   },
 ]
 
-export type Tool = 'Library' | 'History' | 'Compare' | 'Datasets' | 'Analytics' | 'Optimize'
-export function pathFor(tool?: Tool) {
-  return tool ? '/' + tool.toLowerCase() : '/'
+export type Tool =
+  | 'Dashboard'
+  | 'Playground'
+  | 'Library'
+  | 'History'
+  | 'Compare'
+  | 'Datasets'
+  | 'Analytics'
+  | 'Optimize'
+export function pathFor(tool: Tool) {
+  return tool === 'Dashboard' ? '/' : '/' + tool.toLowerCase()
 }
 export function currentTool() {
   const path = window.location.pathname.replace(/\/$/, '')
-  return path === '/optimize' ? 'Optimize' : links.find(([key]) => pathFor(key) === path)?.[0]
+  if (path === '/optimize') return 'Optimize' as const
+  if (path === '/analytics') return 'Analytics' as const
+  return links.find(([key]) => pathFor(key) === path)?.[0] ?? 'Dashboard'
 }
 const links = [
+  ['Dashboard', LayoutDashboard],
+  ['Playground', SquareTerminal],
   ['Compare', GitCompareArrows],
   ['Datasets', TableProperties],
   ['Library', LibraryBig],
   ['History', History],
-  ['Analytics', ChartColumn],
 ] as const
 export function Navigation({
   disabled,
@@ -63,8 +74,8 @@ export function Navigation({
   create,
 }: {
   disabled: boolean
-  active?: Tool
-  open: (tab?: Tool) => void
+  active: Tool
+  open: (tab: Tool) => void
   dark: boolean
   toggle: () => void
   create: () => void
@@ -78,11 +89,10 @@ export function Navigation({
           EdgeSift
         </div>
         <nav aria-label="Workspace">
-          {([['Playground', SquareTerminal], ...links] as const).map(([key, Icon]) => {
-            const tool = key === 'Playground' ? undefined : key
+          {links.map(([tool, Icon]) => {
             return (
               <a
-                key={key}
+                key={tool}
                 href={pathFor(tool)}
                 aria-current={tool === active ? 'page' : undefined}
                 onClick={(e) => {
@@ -92,7 +102,7 @@ export function Navigation({
                 }}
               >
                 <Icon />
-                {key}
+                {tool}
               </a>
             )
           })}

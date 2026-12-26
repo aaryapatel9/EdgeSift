@@ -67,8 +67,8 @@ function Playground() {
     system_prompt: starters[0].system_prompt,
     user_prompt: starters[0].user_prompt,
   })
-  const [tab, setPage] = useState<Tool | undefined>(currentTool)
-  function navigate(tool?: Tool) {
+  const [tab, setPage] = useState<Tool>(currentTool)
+  function navigate(tool: Tool) {
     const path = pathFor(tool)
     if (location.pathname !== path) window.history.pushState(null, '', path)
     setPage(tool)
@@ -79,7 +79,7 @@ function Playground() {
     return () => window.removeEventListener('popstate', back)
   }, [])
   useEffect(() => {
-    document.title = (tab ?? 'Playground') + ' · EdgeSift'
+    document.title = tab + ' · EdgeSift'
     setMenu(false)
     window.scrollTo(0, 0)
     document
@@ -120,11 +120,11 @@ function Playground() {
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (e.key === 'Escape') setMenu(false)
-      if (e.key === 'Escape' && !tab && !menu) {
+      if (e.key === 'Escape' && tab === 'Playground' && !menu) {
         if (adding) setAdding(false)
         else setFocus(null)
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !tab && !menu) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && tab === 'Playground' && !menu) {
         e.preventDefault()
         if (!e.repeat) form.current?.requestSubmit()
       }
@@ -206,7 +206,7 @@ function Playground() {
 
   function load(item?: Revision | Run, starter?: number) {
     if (dirty && !window.confirm('Replace your unsaved template changes?')) return
-    navigate(undefined)
+    navigate('Playground')
     setFocus(null)
     setAdding(false)
     setVariable('')
@@ -349,12 +349,12 @@ function Playground() {
         disabled={busy || !config}
         dark={dark}
         toggle={() => setDark(!dark)}
-        active={tab === 'Optimize' ? 'Datasets' : tab}
+        active={tab === 'Analytics' ? 'Dashboard' : tab === 'Optimize' ? 'Datasets' : tab}
         open={navigate}
         create={() => load()}
       />
-      {tab === 'Analytics' && <Analytics />}
-      {tab && tab !== 'Analytics' && !config && (
+      {(tab === 'Dashboard' || tab === 'Analytics') && <Analytics />}
+      {tab !== 'Playground' && tab !== 'Dashboard' && tab !== 'Analytics' && !config && (
         <main role="status">{error || 'Loading workspace…'}</main>
       )}
       {config && (
@@ -374,7 +374,7 @@ function Playground() {
           optimizing={tab === 'Optimize'}
           switchMode={() => navigate(tab === 'Optimize' ? 'Datasets' : 'Optimize')}
           apply={(instructions) => {
-            navigate()
+            navigate('Playground')
             edit({ system_prompt: instructions })
             setResult(undefined)
             setSelected(undefined)
@@ -396,7 +396,7 @@ function Playground() {
       {config && tab === 'Library' && (
         <Library revisions={versions} selected={selected} onLoad={load} busy={busy || !config} />
       )}
-      <div className="canvas" hidden={!!tab}>
+      <div className="canvas" hidden={tab !== 'Playground'}>
         <main>
           <div className="title-row">
             <PromptPicker
