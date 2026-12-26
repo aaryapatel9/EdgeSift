@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test'
+
+test('a draft survives navigation, reloads from Library and renders variables locally', async ({
+  page,
+}) => {
+  await page.goto('/playground')
+  const title = page.getByRole('textbox', { name: 'Prompt name' })
+  await title.fill('Browser review')
+  const prompt = page.getByLabel(/^User prompt/)
+  await prompt.fill('Review {{topic}}')
+  const run = page.getByRole('button', { name: /Run flow/ })
+  await expect(run).toBeDisabled()
+  await page.getByPlaceholder('Enter topic').fill('pagination')
+  await page.getByRole('link', { name: 'Dashboard' }).click()
+  await page.goBack()
+  await expect(title).toHaveValue('Browser review')
+  await page.getByRole('button', { name: 'Save version' }).click()
+  await expect(page.getByText(/^Saved v/)).toBeVisible()
+  await page.getByLabel('Save inputs & response locally').check()
+  await run.click()
+  await expect(
+    page.getByRole('main').locator('pre').filter({ hasText: 'Review pagination' }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'History' }).click()
+  await page
+    .getByRole('button', { name: /Load run/ })
+    .first()
+    .click()
+  await expect(page.getByPlaceholder('Enter topic')).toHaveValue('pagination')
+  await page.getByRole('link', { name: 'Library' }).click()
+  await page.getByRole('button', { name: /v1/ }).first().click()
+  await expect(prompt).toHaveValue('Review {{topic}}')
+  await expect(page.getByPlaceholder('Enter topic')).toHaveValue('')
+})
+
+test('compare two mock calls and inspect the resulting dashboard', async ({ page }) => {
+  await page.goto('/compare')
+  await page.getByRole('button', { name: 'Run comparison' }).click()
+  await expect(page.getByRole('status')).toContainText('Identical outputs')
+  await page.getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('button', { name: /^Median latency/ }).click()
+  await expect(page.getByRole('heading', { name: 'Median latency by day' })).toBeVisible()
+  await page.getByLabel('Dashboard date range').selectOption('30')
+  await expect(page.locator('.plot button')).toHaveCount(30)
+  await page.getByRole('button', { name: 'Full analytics' }).click()
+  await page.getByLabel('Provider filter').selectOption('gemini')
+  await expect(page.getByText(/No calls in this period/)).toBeVisible()
+})
+
+test('reduce a failed check, then evaluate an instruction rewrite', async ({ page }) => {
+  await page.goto('/datasets')
+  await page.getByRole('button', { name: 'Add case' }).click()
+  await page.getByLabel('Input 1').fill('Please remove the word purple from this example.')
+  await page.getByLabel('Check 1').selectOption('excludes')
+  await page.getByLabel('Expected text 1').fill('purple')
+  await page.getByRole('button', { name: 'Run dataset' }).click()
+  await expect(page.getByText(/0 passed · 1 failed/)).toBeVisible()
+  await page.getByText('Reduce failure', { exact: true }).click()
+  await page.getByRole('button', { name: 'Start reduction' }).click()
+  await expect(page.getByText(/→ .* characters/)).toBeVisible()
+  await page.getByRole('button', { name: 'Optimize', exact: true }).click()
+  await page.getByRole('button', { name: 'Suggest rewrite' }).click()
+  await page.getByRole('button', { name: 'Test both' }).click()
+  await expect(page.getByText(/Original 0\/1/)).toBeVisible()
+})
