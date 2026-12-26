@@ -106,6 +106,7 @@ function Playground() {
   const title = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const responsePanel = useRef<HTMLElement>(null)
+  const alertPanel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu) return
     const dismiss = (e: Event) => {
@@ -141,8 +142,19 @@ function Playground() {
   const [keep, setKeep] = useState(false)
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [stale, setStale] = useState(false)
   const [result, setResult] = useState<Output & Metrics>()
   const [error, setError] = useState('')
+  useEffect(() => {
+    if (tab !== 'Playground' || window.innerWidth > 960) return
+    if (error) alertPanel.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    else if (running)
+      responsePanel.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      })
+  }, [error, tab, running])
   const [message, setMessage] = useState('')
   const [json, setJson] = useState(false)
   const live = template.provider === 'gemini'
@@ -179,6 +191,8 @@ function Playground() {
   }, [])
 
   function edit(patch: Partial<Template>) {
+    if (result) setStale(true)
+    setSelected(undefined)
     setTemplate({ ...template, ...patch })
     setMessage('Unsaved changes')
     setError('')
@@ -217,6 +231,7 @@ function Playground() {
     setKeep(false)
     setPreview(false)
     setError('')
+    setStale(false)
     setResult(undefined)
     setJson(false)
     setValues({})
@@ -268,15 +283,8 @@ function Playground() {
     if (focus === 'editor') setFocus('response')
     setBusy(true)
     setRunning(true)
+    setStale(false)
     setCopied(false)
-    if (window.innerWidth <= 960)
-      requestAnimationFrame(() =>
-        responsePanel.current?.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'instant'
-            : 'smooth',
-        }),
-      )
     setResult(undefined)
     setError('')
     setJson(false)
@@ -490,7 +498,7 @@ function Playground() {
               </p>
             )}
             {error && (
-              <div className="error" role="alert">
+              <div className="error" role="alert" ref={alertPanel}>
                 {error}
                 <button type="button" aria-label="Dismiss error" onClick={() => setError('')}>
                   <X />
@@ -608,7 +616,10 @@ function Playground() {
                           maxLength={32000}
                           value={current[k]}
                           placeholder={'Enter ' + k}
-                          onChange={(e) => setValues({ ...values, [k]: e.target.value })}
+                          onChange={(e) => {
+                            if (result) setStale(true)
+                            setValues({ ...values, [k]: e.target.value })
+                          }}
                         />
                       </label>
                     ))
@@ -626,7 +637,7 @@ function Playground() {
                   </h2>
                   <span className="node-id">{running ? 'RUNNING' : live ? 'GEMINI' : 'LOCAL'}</span>
                 </div>
-                <Signal running={running} />
+                <Signal running={running} visible={tab === 'Playground' && !focus} />
                 <div className="control">
                   <label htmlFor="provider">Provider</label>
                   <div className="field">
@@ -688,6 +699,7 @@ function Playground() {
                     <SquareTerminal />
                     Response
                     {result &&
+                      !stale &&
                       (result.provider === 'mock' ||
                         result.finish_reason?.toLowerCase() === 'stop') && (
                         <span className="done">
@@ -742,6 +754,11 @@ function Playground() {
                 </div>
                 {result ? (
                   <article>
+                    {stale && (
+                      <p role="status" className="previous-response">
+                        Previous response · Run again to update
+                      </p>
+                    )}
                     <small>
                       {result.provider === 'mock'
                         ? 'Mock · local echo'

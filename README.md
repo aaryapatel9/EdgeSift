@@ -136,3 +136,7 @@ To change rates, set `GEMINI_RATES` in `backend/.env` using the JSON example in 
 ## Development checks
 
 Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` inside `backend/`. Run `npm run build` inside `frontend/` to type-check and bundle the client.
+
+### Browser tests
+
+Inside `frontend/`, run `npx playwright install chromium --only-shell` once after `npm ci`, then `npm test`. The tests use headless Chromium, a separate Vite server on port 15173 and a FastAPI test server on port 18009. Leave those ports free. The API starts through `uv` with a temporary SQLite database and no Gemini key. The suite checks real Mock workflows and responsive page layouts. Test screenshots are local to `frontend/test-results/`.

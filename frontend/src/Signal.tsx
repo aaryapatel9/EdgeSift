@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 
 // Draw a family of tilted, rippling rings on a sphere.
-export function Signal({ running }: { running: boolean }) {
+export function Signal({ running, visible }: { running: boolean; visible: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [paused, setPaused] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -10,6 +10,7 @@ export function Signal({ running }: { running: boolean }) {
   const phase = useRef(0)
   const tilt = useRef({ x: 0, y: 0 })
   useEffect(() => {
+    if (!visible) return
     const element = canvas.current!
     const ctx = element.getContext('2d')
     if (!ctx) return
@@ -56,7 +57,7 @@ export function Signal({ running }: { running: boolean }) {
     }
     paint(0)
     return () => cancelAnimationFrame(frame)
-  }, [paused, running])
+  }, [paused, running, visible])
   return (
     <div
       className="signal"

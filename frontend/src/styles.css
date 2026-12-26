@@ -882,3 +882,8 @@ footer strong {
     font-size: 11px;
   }
 }
+.previous-response {
+  color: var(--orange);
+  font-size: 13px;
+  margin-bottom: 10px;
+}

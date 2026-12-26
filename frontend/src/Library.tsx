@@ -93,6 +93,7 @@ export default function Library({ revisions, onLoad, busy, selected }: Props) {
           <input
             type="search"
             placeholder="Search prompts"
+            aria-label="Search prompts"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
