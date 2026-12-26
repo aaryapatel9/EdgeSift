@@ -233,7 +233,7 @@ function Summary({ data, open }: { data: Report; open: Props['open'] }) {
             </button>
           </div>
           <div className="db-table">
-            <table>
+            <table className="metrics-table">
               <thead>
                 <tr>
                   {['Model', 'Requests', 'Success', 'Median', 'Est. cost'].map((col) => (
@@ -247,10 +247,10 @@ function Summary({ data, open }: { data: Report; open: Props['open'] }) {
                     <th scope="row">
                       <span className={m.provider}>{m.model}</span>
                     </th>
-                    <td>{count(m.calls)}</td>
-                    <td>{success(m)}</td>
-                    <td>{ms(m.median_ms)}</td>
-                    <td>{usd(m.cost_usd)}</td>
+                    <td data-label="Requests">{count(m.calls)}</td>
+                    <td data-label="Success">{success(m)}</td>
+                    <td data-label="Median">{ms(m.median_ms)}</td>
+                    <td data-label="Est. cost">{usd(m.cost_usd)}</td>
                   </tr>
                 ))}
               </tbody>

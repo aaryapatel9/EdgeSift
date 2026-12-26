@@ -185,11 +185,6 @@
   }
 }
 @media (max-width: 450px) {
-  nav {
-    overflow-x: auto;
-    gap: 11px;
-    scrollbar-width: thin;
-  }
   .axis span {
     display: none;
   }

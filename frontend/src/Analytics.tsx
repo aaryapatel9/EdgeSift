@@ -93,7 +93,7 @@ function Daily({ days }: { days: Day[] }) {
           ? usd(v)
           : metric === 'P95 latency'
             ? ms(v)
-            : count(v) + ' ' + metric.toLowerCase())
+            : count(v) + ' ' + (v === 1 ? metric.slice(0, -1) : metric).toLowerCase())
     )
   }
   return (
@@ -178,7 +178,7 @@ function Overview({ data }: { data: Report }) {
       <Daily days={data.daily} />
       <h3>By model</h3>
       <div className="stats-scroll">
-        <table>
+        <table className="metrics-table">
           <thead>
             <tr>
               {[
@@ -205,14 +205,20 @@ function Overview({ data }: { data: Report }) {
                     {m.provider} · {m.errors} errors
                   </small>
                 </th>
-                <td>{m.calls}</td>
-                <td>{success(m)}</td>
-                <td>{m.measured || m.input_tokens ? count(m.input_tokens) : '—'}</td>
-                <td>{m.measured || m.output_tokens ? count(m.output_tokens) : '—'}</td>
-                <td>{m.thinking || m.measured > m.legacy ? count(m.thinking) : '—'}</td>
-                <td>{ms(m.median_ms)}</td>
-                <td>{ms(m.p95_ms)}</td>
-                <td>
+                <td data-label="Calls">{m.calls}</td>
+                <td data-label="Success">{success(m)}</td>
+                <td data-label="Input">
+                  {m.measured || m.input_tokens ? count(m.input_tokens) : '—'}
+                </td>
+                <td data-label="Output">
+                  {m.measured || m.output_tokens ? count(m.output_tokens) : '—'}
+                </td>
+                <td data-label="Thinking">
+                  {m.thinking || m.measured > m.legacy ? count(m.thinking) : '—'}
+                </td>
+                <td data-label="Median">{ms(m.median_ms)}</td>
+                <td data-label="P95">{ms(m.p95_ms)}</td>
+                <td data-label="Est. USD">
                   {usd(m.cost_usd)}
                   {m.unpriced > 0 && <small>{m.unpriced} unpriced</small>}
                 </td>

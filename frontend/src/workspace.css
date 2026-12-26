@@ -215,10 +215,6 @@
   }
 }
 @media (max-width: 430px) {
-  nav a {
-    font-size: 11px;
-    padding: 0;
-  }
   .mast {
     gap: 5px;
   }
@@ -310,5 +306,160 @@
   }
   .control {
     margin: 8px 9px 0;
+  }
+}
+@media (max-width: 480px) {
+  .mast nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto;
+    gap: 3px;
+    padding-block: 3px 8px;
+  }
+  .mast nav a {
+    padding: 0;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .mast nav a[aria-current] {
+    background: #c0ff5817;
+    color: #c0ff58;
+  }
+  .mast nav a::after {
+    display: none;
+  }
+  .mast nav svg.lucide {
+    display: block;
+    width: 14px;
+  }
+  .mast .utilities button,
+  .actions button,
+  .ds-bar button,
+  .db-controls button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  .actions .primary {
+    flex-grow: 1;
+  }
+  .panel-head button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .history .policy {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 355px) {
+  .mast nav svg.lucide {
+    display: none;
+  }
+  .ds-bar {
+    flex-wrap: wrap;
+  }
+  .ds-bar h2 {
+    flex-basis: 100%;
+  }
+}
+
+.model-list .db-table,
+.analytics .stats-scroll {
+  container-type: inline-size;
+}
+@container (max-width: 860px) {
+  .stats-scroll .metrics-table {
+    --columns: 4;
+    display: block;
+  }
+}
+@container (max-width: 590px) {
+  .db-table .metrics-table {
+    --columns: 4;
+    display: block;
+  }
+}
+@container (max-width: 860px) {
+  .stats-scroll .metrics-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .stats-scroll .metrics-table tbody {
+    display: block;
+  }
+  .stats-scroll .metrics-table tr {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+  .stats-scroll .metrics-table tr:first-child {
+    border-top: none;
+  }
+  .stats-scroll .metrics-table :is(td, th) {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stats-scroll .metrics-table th {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .stats-scroll .metrics-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font:
+      12px/1.6 'Inter Variable',
+      sans-serif;
+  }
+}
+@container (max-width: 590px) {
+  .db-table .metrics-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .db-table .metrics-table tbody {
+    display: block;
+  }
+  .db-table .metrics-table tr {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px 0;
+  }
+  .db-table .metrics-table :is(td, th) {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .db-table .metrics-table th {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .db-table .metrics-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font:
+      12px/1.6 'Inter Variable',
+      sans-serif;
+  }
+}
+@container (max-width:450px) {
+  .metrics-table tr {
+    --columns: 2;
   }
 }
