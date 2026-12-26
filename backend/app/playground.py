@@ -125,7 +125,8 @@ async def execute(
                     output_tokens=completion.output_tokens if completion else None,
                 )
                 session.add(call)
-                if inputs.keep_history or (completion and prompt.provider == "gemini"):
+                keep = inputs.keep_history and config.snapshot_days > 0
+                if keep or (completion and prompt.provider == "gemini"):
                     session.flush()
                 if completion and prompt.provider == "gemini":
                     session.add(
@@ -133,7 +134,7 @@ async def execute(
                             call_id=call.id, thinking=completion.thinking, cached=completion.cached
                         )
                     )
-                if inputs.keep_history:
+                if keep:
                     session.add(
                         Snapshot(
                             call_id=call.id,

@@ -31,7 +31,7 @@ def test_empty(client):
     assert data["models"] == []
 
 
-@pytest.mark.parametrize("query", ["days=0", "days=91", "provider=other"])
+@pytest.mark.parametrize("query", ["days=0", "days=366", "provider=other"])
 def test_bounds(client, query):
     assert client.get(URL + "?" + query).status_code == 422
 

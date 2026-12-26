@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,3 +24,14 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = Field(default=45, gt=0, le=120)
     max_concurrent_requests: int = Field(default=3, ge=1, le=10)
     max_output_tokens: int = Field(default=1024, ge=1, le=8192)
+    snapshot_days: int = Field(default=7, ge=0, le=365)
+    history_days: int = Field(default=30, ge=1, le=365)
+    analytics_days: int = Field(default=365, ge=1, le=365)
+
+    @model_validator(mode="after")
+    def retention_order(self):
+        if not self.snapshot_days <= self.history_days <= self.analytics_days:
+            raise ValueError("Require SNAPSHOT_DAYS <= HISTORY_DAYS <= ANALYTICS_DAYS")
+        return self
+
+    auto_prune: bool = False

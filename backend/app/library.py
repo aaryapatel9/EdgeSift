@@ -99,7 +99,11 @@ def diff(version_id: int, other: int, request: Request):
 
 
 @router.get("/playground/history")
-def history(request: Request, limit: int = Query(default=50, ge=1, le=100)):
+def history(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+    before: int | None = Query(None, gt=0, le=2**63 - 1),
+):
     with Session(request.app.state.engine) as db:
         query = (
             select(ModelCall, Snapshot)
@@ -107,6 +111,8 @@ def history(request: Request, limit: int = Query(default=50, ge=1, le=100)):
             .order_by(ModelCall.id.desc())
             .limit(limit)
         )
+        if before is not None:
+            query = query.where(ModelCall.id < before)
         return [
             dict(
                 id=call.id,

@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import ForeignKey, create_engine
+from sqlalchemy import JSON, ForeignKey, Index, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -31,7 +31,19 @@ class UsageDetail(Base):
     cached: Mapped[int]
 
 
+class DailyUsage(Base):
+    __tablename__ = "daily_usage"
+    day: Mapped[date] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(primary_key=True)
+    model: Mapped[str] = mapped_column(primary_key=True)
+    metrics: Mapped[dict] = mapped_column(JSON)
+
+
+created_index = Index("ix_model_calls_created_at", ModelCall.created_at)
+
+
 def open_database(url: str):
     engine = create_engine(url)
     Base.metadata.create_all(engine)
+    created_index.create(engine, checkfirst=True)
     return engine

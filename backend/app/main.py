@@ -13,6 +13,7 @@ from app.library import router as library_router
 from app.optimizer import router as optimizer_router
 from app.playground import router
 from app.providers import GeminiProvider, MockProvider
+from app.retention import run_maintenance
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -31,7 +32,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     app.state.providers["gemini"] = GeminiProvider(
                         client, settings.gemini_api_key.get_secret_value()
                     )
-                yield
+                stop = asyncio.Event()
+                worker = asyncio.create_task(run_maintenance(engine, settings, stop))
+                try:
+                    yield
+                finally:
+                    stop.set()
+                    await worker
         finally:
             engine.dispose()
 
