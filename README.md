@@ -2,7 +2,23 @@
 
 A local workbench for testing prompts, comparing language models and finding small examples that reproduce failures.
 
-## Try the playground
+## Quick start with Docker
+
+Start Docker with Linux containers and Compose v2.24 or newer. From the repository root run
+
+```sh
+docker compose up --build --wait
+```
+
+Open the [dashboard](http://127.0.0.1:8080/) or [playground](http://127.0.0.1:8080/playground). Choose **Mock · local** and click **Run flow**. No API key, Python or Node installation is needed. The first build downloads the dependencies. The same container serves the [API docs](http://127.0.0.1:8080/docs) and [health check](http://127.0.0.1:8080/health).
+
+- **Stop** with `docker compose down`. Run the quick start command again to rebuild and start.
+- **Keep your data.** Docker stores prompts, history and summaries in the named `history` volume at `/data/edgesift.db`. The development database in `backend/` stays separate. Removing the volume permanently deletes the Docker workspace.
+- **Enable Gemini** by setting `GEMINI_API_KEY` and `GEMINI_MODEL` in `backend/.env`, then running `docker compose up --force-recreate --wait`. Compose reads this optional file at runtime. The container always uses its own SQLite path.
+- **Change the port** by setting `EDGESIFT_PORT=8081` in a `.env` file at the repository root and rerunning the quick start command. Open `http://127.0.0.1:8081/`.
+- **Troubleshoot** with `docker compose ps` and `docker compose logs --tail 50 edgesift`. Keep the loopback binding. The local app has no authentication.
+
+## Run from source
 
 Run the API with Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repo root run
 
@@ -140,3 +156,5 @@ Run `uv run --locked pytest -q`, `uv run --locked ruff check .` and `uv run --lo
 ### Browser tests
 
 Inside `frontend/`, run `npx playwright install chromium --only-shell` once after `npm ci`, then `npm test`. The tests use headless Chromium, a separate Vite server on port 15173 and a FastAPI test server on port 18009. Leave those ports free. The API starts through `uv` with a temporary SQLite database and no Gemini key. The suite checks real Mock workflows and responsive page layouts. Test screenshots are local to `frontend/test-results/`.
+
+With Docker running, use `npm run test:docker` in `frontend/` to run the same browser suite on the packaged app. This starts an isolated Compose project on a random loopback port without the local Gemini configuration, recreates its container, verifies that prompts and history survived, then removes the test resources.

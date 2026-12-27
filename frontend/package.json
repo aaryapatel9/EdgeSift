@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "test:docker": "node scripts/test-docker.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build"
   },

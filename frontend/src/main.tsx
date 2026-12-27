@@ -187,7 +187,7 @@ function Playground() {
         setTemplate((t) => ({ ...t, max_tokens: Math.min(t.max_tokens, info.max_tokens) }))
         setVersions(library)
       })
-      .catch(() => setError('Start or restart the backend on port 8000, then refresh.'))
+      .catch(() => setError('Could not reach EdgeSift. Check the local server, then refresh.'))
   }, [])
 
   function edit(patch: Partial<Template>) {
