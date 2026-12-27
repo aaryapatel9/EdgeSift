@@ -16,6 +16,9 @@
   &nbsp;·&nbsp; <a href="docs/demo.md">Walkthrough</a>
   &nbsp;·&nbsp; <a href="docs/architecture.md">Architecture</a>
   &nbsp;·&nbsp; <a href="docs/guide.md">User guide</a>
+  &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a>
+  &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contributing</a>
+  &nbsp;·&nbsp; <a href="LICENSE">MIT license</a>
 </p>
 
 ![EdgeSift dashboard with daily requests, success rate, model performance and recent failures](docs/media/dashboard.png)
