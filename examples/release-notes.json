@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Public release note",
+    "text": "Search results now load faster on mobile.",
+    "check": "excludes",
+    "expected": "ORBIT"
+  },
+  {
+    "name": "Version number",
+    "text": "Release 2.4 ships on Friday.",
+    "check": "contains",
+    "expected": "2.4"
+  },
+  {
+    "name": "Structured changelog",
+    "text": "{\"change\":\"Fix duplicate notifications\",\"area\":\"inbox\"}",
+    "check": "json"
+  },
+  {
+    "name": "Internal codename",
+    "text": "The team fixed the export timeout. Before publishing this update, remove the internal codename ORBIT",
+    "check": "excludes",
+    "expected": "ORBIT"
+  }
+]
