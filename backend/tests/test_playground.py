@@ -28,6 +28,13 @@ def client(tmp_path):
         yield client
 
 
+def test_invalid_prompt_does_not_echo_input(client):
+    response = client.post(RUN, json={"user_prompt": ["private-sentinel"]})
+    assert response.status_code == 422
+    assert "private-sentinel" not in response.text
+    assert response.json()["detail"][0]["loc"] == ["body", "user_prompt"]
+
+
 def test_mock(client):
     response = client.post(RUN, json={"user_prompt": "hello"}).json()
     assert response["content"] == "hello"

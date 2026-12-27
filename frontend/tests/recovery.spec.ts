@@ -1,5 +1,17 @@
 import { expect, test } from '@playwright/test'
 
+test('dashboard can retry workspace setup on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 720 })
+  await page.route('**/api/v1/models', route => route.fulfill({ status: 503 }), { times: 1 })
+  await page.goto('/')
+  const retry = page.getByRole('button', { name: 'Retry setup' })
+  await expect(retry).toBeInViewport()
+  const loaded = page.waitForResponse(r => r.url().endsWith('/api/v1/models') && r.ok())
+  await retry.click()
+  await loaded
+  await expect(retry).toBeHidden()
+})
+
 test('mobile users see a failed run and can retry without losing the prompt', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 })
   await page.route(

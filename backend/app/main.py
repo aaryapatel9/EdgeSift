@@ -2,7 +2,9 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.analytics import router as analytics_router
@@ -43,7 +45,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
-    app = FastAPI(title="EdgeSift", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="EdgeSift", version="1.0.0", lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        # FastAPI's default errors include raw input, potentially an entire prompt.
+        detail = [{k: e[k] for k in ("loc", "type", "msg")} for e in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": detail})
+
     app.include_router(router)
     app.include_router(history_router)
     app.include_router(analytics_router)

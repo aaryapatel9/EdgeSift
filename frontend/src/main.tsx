@@ -180,15 +180,18 @@ function Playground() {
     }
   }
 
-  useEffect(() => {
+  const [setupFailed, setSetupFailed] = useState(false)
+  function loadWorkspace() {
+    setSetupFailed(false)
     Promise.all([api<Config>('models'), api<Revision[]>('prompts')])
       .then(([info, library]) => {
         setConfig(info)
         setTemplate((t) => ({ ...t, max_tokens: Math.min(t.max_tokens, info.max_tokens) }))
         setVersions(library)
       })
-      .catch(() => setError('Could not reach EdgeSift. Check the local server, then refresh.'))
-  }, [])
+      .catch(() => setSetupFailed(true))
+  }
+  useEffect(loadWorkspace, [])
 
   function edit(patch: Partial<Template>) {
     if (result) setStale(true)
@@ -362,6 +365,12 @@ function Playground() {
         open={navigate}
         create={() => load()}
       />
+      {setupFailed && (
+        <div className="error" role="alert">
+          Could not load models or prompts. Check the local server.{' '}
+          <button type="button" onClick={loadWorkspace}>Retry setup</button>
+        </div>
+      )}
       {tab === 'Dashboard' && (
         <Dashboard
           open={navigate}
@@ -373,7 +382,7 @@ function Playground() {
       )}
       {tab === 'Analytics' && <Analytics />}
       {tab !== 'Playground' && tab !== 'Dashboard' && tab !== 'Analytics' && !config && (
-        <main role="status">{error || 'Loading workspace…'}</main>
+        !setupFailed && <main role="status">Loading workspace…</main>
       )}
       {config && (
         <div hidden={tab !== 'Compare'}>
