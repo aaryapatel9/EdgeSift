@@ -1,0 +1,19 @@
+# Only send source and dependency manifests to the builder.
+**
+!backend/
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app/
+!backend/app/*.py
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/index.html
+!frontend/public/
+!frontend/public/*.svg
+!frontend/src/
+!frontend/src/*.ts
+!frontend/src/*.tsx
+!frontend/src/*.css
