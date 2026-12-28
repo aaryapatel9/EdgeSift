@@ -33,7 +33,7 @@ jobs:
           REMIND_AFTER: "5" # set to 0 to skip reminders
           EXEMPT_LABELS: "pinned,in progress,blocked"
           ASSIGNED_LABEL: "" # removed on unassign if you use one with magnet-claim.yml
-          DRY_RUN: "true" # "true" logs what would happen without touching issues
+          DRY_RUN: "false" # "true" logs what would happen without touching issues
         with:
           script: |
             const { owner, repo } = context.repo;
