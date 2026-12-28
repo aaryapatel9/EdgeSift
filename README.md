@@ -74,3 +74,12 @@ Mock is useful for deterministic workflow tests. It ignores system instructions.
 The local API has no authentication. Keep it on loopback. Input and response snapshots are opt-in, and the database stores plain text. [Review storage and retention](docs/guide.md#manage-local-history) before working with sensitive data.
 
 [Architecture diagram and request flow](docs/architecture.md) · [Backend tests](backend/tests) · [Browser tests](frontend/tests) · [Development checks](docs/guide.md#development-checks)
+
+
+## Contributing
+
+Try the [Mock walkthrough](docs/demo.md), then pick an [unassigned good first issue](https://github.com/aaryapatel9/EdgeSift/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22+no%3Aassignee) or suggest a small improvement. See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and the review process.
+
+Thanks to [everyone who contributed](https://github.com/aaryapatel9/EdgeSift/graphs/contributors).
+
+[![EdgeSift contributors](https://contrib.rocks/image?repo=aaryapatel9/EdgeSift)](https://github.com/aaryapatel9/EdgeSift/graphs/contributors)
