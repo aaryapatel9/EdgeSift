@@ -27,6 +27,8 @@
 
 ## Try it with no API key
 
+You can run the entire [sample data walkthrough](docs/demo.md) without API keys or a Google account. Mock echoes your input locally, so the example failure is reproducible.
+
 From a clone of this repository, run Docker Compose v2.24 or newer with Linux containers.
 
 ```sh
