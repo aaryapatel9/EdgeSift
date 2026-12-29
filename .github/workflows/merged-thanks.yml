@@ -1,0 +1,32 @@
+name: Thank merged PR authors
+
+# Use the base repository's token for fork PRs. Never check out contributor code.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  thank:
+    if: github.event.pull_request.merged == true && github.event.pull_request.user.type == 'User'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const pr = context.payload.pull_request
+            const issue_number = pr.number
+            const marker = '<!-- edgesift-merge-thanks -->'
+            const pages = github.paginate.iterator(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100
+            })
+            for await (const { data } of pages) {
+              if (data.some(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker))) return
+            }
+            await github.rest.issues.createComment({
+              owner, repo, issue_number,
+              body: `Thanks for contributing to EdgeSift, @${pr.user.login}! 🎉 Your PR is merged. We appreciate the time you put into this and hope to see you again.\n\n${marker}`
+            })
