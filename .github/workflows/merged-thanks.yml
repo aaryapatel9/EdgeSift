@@ -38,5 +38,9 @@ jobs:
             }
             await github.rest.issues.createComment({
               owner, repo, issue_number,
-              body: `Thanks for contributing to EdgeSift, @${pr.user.login}! 🎉 Your PR is merged. We appreciate the time you put into this and hope to see you again.\n\n${marker}`
+              body: [
+                `🎉 Merged! Thanks for contributing to EdgeSift, @${pr.user.login}.`,
+                'If EdgeSift has been useful to you, a ⭐ [star on GitHub](https://github.com/aaryapatel9/EdgeSift) is an easy way to support the project and help more developers discover it.',
+                marker
+              ].join('\n\n')
             })
