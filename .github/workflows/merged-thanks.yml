@@ -4,20 +4,30 @@ name: Thank merged PR authors
 on:
   pull_request_target:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Merged pull request number
+        required: true
+        type: number
 
 permissions:
   pull-requests: write
 
 jobs:
   thank:
-    if: github.event.pull_request.merged == true && github.event.pull_request.user.type == 'User'
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    concurrency: thank-pr-${{ github.event.pull_request.number || inputs.pr_number }}
     steps:
       - uses: actions/github-script@v9
         with:
           script: |
             const { owner, repo } = context.repo
-            const pr = context.payload.pull_request
+            const number = Number(context.payload.inputs?.pr_number ?? context.payload.pull_request?.number)
+            if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid PR number')
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number })
+            if (!pr.merged || pr.user?.type !== 'User') return
             const issue_number = pr.number
             const marker = '<!-- edgesift-merge-thanks -->'
             const pages = github.paginate.iterator(github.rest.issues.listComments, {
