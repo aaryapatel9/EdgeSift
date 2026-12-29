@@ -48,3 +48,31 @@ test('workspace routes fit small phones through desktop widths', async ({
     }
   }
 })
+
+test('the failure filter keeps keyboard focus on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 })
+  await page.goto('/datasets')
+  await page.locator('input[type=file]').setInputFiles('../examples/release-notes.json')
+  const failure = page.getByLabel('Case name 4')
+  await expect(failure).toHaveValue('Internal codename')
+  await page.getByRole('button', { name: 'Run dataset' }).click()
+  await expect(page.getByText('3 passed · 1 failed · 0 errors')).toBeVisible()
+
+  const filter = page.getByRole('button', { name: 'Failures & errors only' })
+  const passing = page.getByLabel('Case name 1')
+  await filter.focus()
+  await expect(filter).toBeFocused()
+  await expect(filter).toHaveAttribute('aria-pressed', 'false')
+  await expect(passing).toBeVisible()
+
+  await page.keyboard.press('Space')
+  await expect(filter).toBeFocused()
+  await expect(filter).toHaveAttribute('aria-pressed', 'true')
+  await expect(passing).toBeHidden()
+  await expect(failure).toBeVisible()
+
+  await page.keyboard.press('Enter')
+  await expect(filter).toBeFocused()
+  await expect(filter).toHaveAttribute('aria-pressed', 'false')
+  await expect(passing).toBeVisible()
+})
